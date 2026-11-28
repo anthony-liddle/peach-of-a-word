@@ -2880,3 +2880,30 @@ footer.colophon a {
   font-size: 0.875rem;
   line-height: 1.45;
 }
+
+/* Peach rush's streak, a flame and its count, beside a Peach rush button and
+   on the run's result (Antoine, 28 November 2026). Crown ink, as the
+   basket's streak. */
+.rushstreak {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  color: var(--crown-deep);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.rushstreak__flame,
+.runend__flame {
+  flex: none;
+  color: var(--crown);
+}
+.runend__streak {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  margin: -0.4rem 0 1rem;
+  color: var(--crown-deep);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

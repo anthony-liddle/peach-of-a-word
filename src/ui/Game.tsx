@@ -47,6 +47,7 @@ import { rushByDefault } from '@/rush/shown.ts';
 import { useRush } from '@/rush/useRush.ts';
 import { rushStanding } from '@/rush/offer.ts';
 import { useLettersShown } from '@/rush/useLettersShown.ts';
+import { runStreak } from '@/rush/runStreak.ts';
 import { owedOldPeach } from '@/rush/settle.ts';
 import { debugRunKind } from '@/rush/debug.ts';
 import { useLongerClock } from './useLongerClock.ts';
@@ -148,6 +149,21 @@ export function Game({
   const [lettersShown, markLettersShown] = useLettersShown(
     storage,
     game.daily.dayIndex ?? 0,
+  );
+  // Peach rush's streak, from the runs the save keeps (Antoine, 28 November
+  // 2026). The days before today don't change while the page is open; today's
+  // run joins them once it's kept, here or in another tab.
+  const todayIndex = game.daily.dayIndex ?? 0;
+  const daysBefore = useMemo(
+    () =>
+      Object.keys(storage.allRuns())
+        .map(Number)
+        .filter((d) => d !== todayIndex),
+    [storage, todayIndex],
+  );
+  const rushStreak = runStreak(
+    run.record ? [...daysBefore, todayIndex] : daysBefore,
+    todayIndex,
   );
   // The peach of a word's card over the result: opened by itself, or from
   // the result's word, which gets the focus back.
@@ -635,6 +651,7 @@ export function Game({
                   elsewhere={runPhase === 'elsewhere'}
                   record={run.record}
                   leftMs={run.leftMs}
+                  streak={rushStreak}
                   onOpen={openRun}
                 />
               ) : null
@@ -674,6 +691,7 @@ export function Game({
                   phase={runPhase}
                   leftMs={run.leftMs}
                   clockMs={run.clockMs}
+                  streak={rushStreak}
                   onPlay={onPlay}
                   onRush={() => setView('run')}
                 />
@@ -743,6 +761,7 @@ export function Game({
             record={run.record}
             slice={run.slice}
             date={new Date()}
+            streak={rushStreak}
             onBasket={toBasket}
             onOpenWord={(w, t) => onWordTap(w, t, true)}
           />

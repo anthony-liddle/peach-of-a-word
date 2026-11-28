@@ -239,7 +239,7 @@ describe('the run', () => {
     expect(within(basket()).getByText('sea')).toBeInTheDocument();
     expect(within(basket()).getAllByText('dean').length).toBeGreaterThan(0);
     expect(rushButton()).toHaveAccessibleName(
-      /^Peach rush, 2 words, \d+ points$/,
+      /^Peach rush, 2 words, \d+ points, streak, 1 day$/,
     );
     fireEvent.click(rushButton()!);
     expect(result()).not.toBeNull();

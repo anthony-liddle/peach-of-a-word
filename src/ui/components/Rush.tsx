@@ -4,6 +4,7 @@ import { APP_DISPLAY_NAME } from '@/displayName.ts';
 import type { RunRecord } from '@/persistence/storage.ts';
 import type { RushApi } from '@/rush/useRush.ts';
 import type { RushStanding } from '@/rush/offer.ts';
+import { Flame } from './TierMeter.tsx';
 import { clockSpoken, clockText } from '@/rush/clock.ts';
 import { runTally, TIMES_UP } from '@/rush/record.ts';
 import { runShareText } from '@/rush/share.ts';
@@ -235,12 +236,15 @@ export function RunEndCard({
   record,
   slice,
   date,
+  streak = 0,
   onBasket,
   onOpenWord,
 }: {
   record: RunRecord;
   slice: Pick<Slice, 'puzzle'>;
   date: Date;
+  /** Peach rush's streak, this run in it. */
+  streak?: number;
   onBasket: () => void;
   onOpenWord: (word: string, trigger: HTMLElement) => void;
 }) {
@@ -310,6 +314,13 @@ export function RunEndCard({
               {record.points === 1 ? 'point' : 'points'}
             </span>
           </p>
+          {streak > 0 && (
+            <p className="runend__streak">
+              <Flame className="runend__flame" />
+              <span className="visually-hidden">{t.rushName} streak, </span>
+              {days(streak)}
+            </p>
+          )}
           {record.peach ? (
             <div className="runend__peach">
               <p className="runend__line">You found the peach of a word</p>
@@ -430,12 +441,15 @@ export function StartChoice({
   phase,
   leftMs,
   clockMs,
+  streak = 0,
   onPlay,
   onRush,
 }: {
   phase: RushApi['phase'];
   leftMs: number;
   clockMs: number;
+  /** Peach rush's streak, to yesterday while today's run is to come. */
+  streak?: number;
   onPlay: () => void;
   onRush: () => void;
 }) {
@@ -453,6 +467,7 @@ export function StartChoice({
     : waiting
       ? `${t.rushName}, paused, ${clockSpoken(leftMs)} left`
       : `${t.rushName}, ${clockSpoken(clockMs)} on the clock`;
+  const said = streak > 0 ? `${spoken}, streak, ${days(streak)}` : spoken;
   return (
     <section className="start" aria-label="Today">
       <div className="start__buttons">
@@ -466,12 +481,13 @@ export function StartChoice({
         <button
           type="button"
           className="start__rush"
-          aria-label={spoken}
+          aria-label={said}
           onClick={onRush}
         >
           <RushGlyph />
           <span className="start__rushname">{t.rushName}</span>
           <span className="start__rushdetail">{detail}</span>
+          {streak > 0 && <StreakMark n={streak} />}
         </button>
       </div>
       <p className="start__line">{t.startLine}</p>
@@ -521,9 +537,12 @@ export function RunChip({
   elsewhere,
   record,
   leftMs,
+  streak = 0,
   onOpen,
 }: {
   standing: Exclude<RushStanding, 'offered'>;
+  /** Peach rush's streak, today's run in it once played. */
+  streak?: number;
   /** Another tab has the run going. */
   elsewhere: boolean;
   record: RunRecord | null;
@@ -544,17 +563,37 @@ export function RunChip({
     : away
       ? `${name}, going in another tab`
       : `${name}, paused, ${clockSpoken(leftMs)} left`;
+  const said = streak > 0 ? `${spoken}, streak, ${days(streak)}` : spoken;
   return (
     <button
       type="button"
       className={away ? 'runchip runchip--away' : 'runchip'}
-      aria-label={spoken}
-      title={spoken}
+      aria-label={said}
+      title={said}
       onClick={onOpen}
     >
       <RushGlyph />
       <span className="runchip__name">{name}</span>
       <span className="runchip__detail">{detail}</span>
+      {streak > 0 && <StreakMark n={streak} />}
     </button>
+  );
+}
+
+function days(n: number): string {
+  return `${n} ${n === 1 ? 'day' : 'days'}`;
+}
+
+/**
+ * Peach rush's streak beside its button's own words: the basket streak's
+ * flame and the count (Antoine, 28 November 2026). Hidden from screen
+ * readers, which hear it in the button's name.
+ */
+function StreakMark({ n }: { n: number }) {
+  return (
+    <span className="rushstreak" aria-hidden="true">
+      <Flame className="rushstreak__flame" />
+      {n}
+    </span>
   );
 }

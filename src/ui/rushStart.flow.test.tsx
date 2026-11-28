@@ -409,7 +409,9 @@ describe('a run waiting', () => {
     expect(start()).toBeNull();
     expect(tileLetters()).toHaveLength(8);
     expect(basketWords()).toEqual(expect.arrayContaining(['sea', 'near']));
-    expect(chip()).toHaveAccessibleName(/^Peach rush, 2 words, \d+ points$/);
+    expect(chip()).toHaveAccessibleName(
+      /^Peach rush, 2 words, \d+ points, streak, 1 day$/,
+    );
   });
 
   it('says another tab has it, and Play goes straight to the board', () => {
