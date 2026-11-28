@@ -48,6 +48,12 @@ interface PersistedState {
    * second tab sees the run the first one started and never starts another.
    */
   runInFlight?: RunInFlight | null;
+  /**
+   * The day today's letters were last shown, one day, the latest, since only
+   * today's is asked. Inside this key, as the runs are, so it adds no key to
+   * the browser, and a save from before it reads as none shown.
+   */
+  lettersShownOn?: number | null;
 }
 
 /** A day's one Peach rush, once it has ended. */
@@ -407,12 +413,21 @@ export class GameStorage {
     return out;
   }
 
-  /** The day Play showed the letters. #220's rule keeps none: the next commit keeps it. */
-  markLettersShown(_dayIndex: number): void {}
+  /**
+   * Mark a day's letters shown (Antoine, 28 November 2026): saved whenever
+   * today's letters are on screen, so no reload, no other tab and no Offer
+   * Peach rush turned on later that day offers the run on letters seen.
+   */
+  markLettersShown(dayIndex: number): void {
+    const state = this.read();
+    if (state.lettersShownOn === dayIndex) return;
+    state.lettersShownOn = dayIndex;
+    this.write(state);
+  }
 
-  /** Whether Play showed this day's letters. #220's rule never asks. */
-  lettersShown(_dayIndex: number): boolean {
-    return false;
+  /** Whether this day's letters have been shown. */
+  lettersShown(dayIndex: number): boolean {
+    return this.read().lettersShownOn === dayIndex;
   }
 
   /** The run in flight, or null when there is none or it can't be read. */

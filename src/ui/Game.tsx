@@ -46,6 +46,7 @@ import { SuggestAsk } from './components/SuggestAsk.tsx';
 import { rushByDefault } from '@/rush/shown.ts';
 import { useRush } from '@/rush/useRush.ts';
 import { rushStanding } from '@/rush/offer.ts';
+import { useLettersShown } from '@/rush/useLettersShown.ts';
 import { owedOldPeach } from '@/rush/settle.ts';
 import { debugRunKind } from '@/rush/debug.ts';
 import { useLongerClock } from './useLongerClock.ts';
@@ -138,10 +139,16 @@ export function Game({
   const [asking, setAsking] = useState<'run' | 'play' | null>(() =>
     rush && debugRunKind() === 'ask' ? 'run' : null,
   );
-  // Play chosen on this page: the start steps aside until a reload, and the
-  // run stays a tap away in the toolbar until the basket's first find.
+  // Play chosen on this page: the start steps aside. Over a run going in
+  // another tab, the letters show and the run goes on there.
   const [chosen, setChosen] = useState(false);
   const [offerOn] = useRushOffer();
+  // Today's letters seen, here or in another tab: the run is no longer
+  // offered (Antoine, 28 November 2026).
+  const [lettersShown, markLettersShown] = useLettersShown(
+    storage,
+    game.daily.dayIndex ?? 0,
+  );
   // The peach of a word's card over the result: opened by itself, or from
   // the result's word, which gets the focus back.
   const [runPeach, setRunPeach] = useState<HTMLElement | 'auto' | null>(null);
@@ -157,6 +164,7 @@ export function Game({
         openedBefore: storage.openedBefore(game.daily.dayIndex ?? 0),
         canSave: storage.persistent,
         offerOn,
+        lettersShown,
       })
     : null;
   // The start, in the board: the daily, while the run is offered or a run
@@ -167,6 +175,21 @@ export function Game({
     offerOn &&
     !chosen &&
     (standing === 'offered' || standing === 'waiting');
+
+  // Today's letters on screen are seen: by Play, and on any load that opens
+  // the board with them, a browser's first day, Offer Peach rush off or a
+  // basket with a word. Marked, so no reload, no other tab and no Offer
+  // turned on later today offers the run on them.
+  const lettersOnScreen =
+    view === 'board' && game.state.mode === 'daily' && !startUp;
+  useEffect(() => {
+    if (lettersOnScreen && !lettersShown) markLettersShown();
+  }, [lettersOnScreen, lettersShown, markLettersShown]);
+  // Another tab's Play showed the letters while this tab's run sat before
+  // Start: the run is gone, so back to the board, which shows them.
+  useEffect(() => {
+    if (view === 'run' && standing === null) setView('board');
+  }, [view, standing]);
 
   // The "How the words work" explainer. Its open flag is lifted here so the
   // global key handler can stand down while it is up (the same precedent as the

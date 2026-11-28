@@ -1,15 +1,17 @@
 /**
  * Where today's Peach rush stands, for the way into it: one run a day, until
- * the basket's first find, as the app has it.
+ * today's letters are shown (Antoine, 28 November 2026), as the app has it.
  *
  * - **Played:** today's run is kept, so the way in opens its result again,
  *   never a second run.
  * - **Waiting:** a run is started and not ended, so it's reachable whatever
  *   the basket holds.
- * - **Offered:** none played or waiting, the basket has no find yet, it isn't
- *   the browser's first day (Antoine, 25 November: a new player meets the game
- *   first), the browser can save, since one run a day needs a save to hold
- *   the day's one, and Settings' Offer Peach rush is on. Off, a played or
+ * - **Offered:** none played or waiting; today's letters haven't shown, by
+ *   Play or on load; the basket has no find, since a basket can have finds
+ *   with no mark, as one brought by the days transfer; it isn't the
+ *   browser's first day (Antoine, 25 November: a new player meets the game
+ *   first); the browser can save, since one run a day needs a save to hold
+ *   the day's one; and Settings' Offer Peach rush is on. Off, a played or
  *   waiting run stays reachable; only the offer goes.
  * - **None:** otherwise, and there's no way in.
  */
@@ -22,6 +24,7 @@ export function rushStanding({
   openedBefore,
   canSave,
   offerOn,
+  lettersShown,
 }: {
   played: boolean;
   waiting: boolean;
@@ -30,11 +33,12 @@ export function rushStanding({
   canSave: boolean;
   /** Settings' Offer Peach rush. */
   offerOn: boolean;
-  /** Whether Play has shown today's letters. #220's rule doesn't ask yet. */
-  lettersShown?: boolean;
+  /** Whether today's letters have been shown, by Play or on load. */
+  lettersShown: boolean;
 }): RushStanding | null {
   if (played) return 'played';
   if (waiting) return 'waiting';
-  if (basketFound > 0 || !openedBefore || !canSave || !offerOn) return null;
+  if (lettersShown || basketFound > 0 || !openedBefore || !canSave || !offerOn)
+    return null;
   return 'offered';
 }

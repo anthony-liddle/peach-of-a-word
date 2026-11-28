@@ -391,6 +391,9 @@ export function useRush({
     const c = coreRef.current;
     if ((c.phase !== 'ready' && c.phase !== 'paused') || starting.current)
       return;
+    // Another tab's Play has shown today's letters, and this tab hasn't
+    // heard yet: a run not started isn't offered any more.
+    if (c.phase === 'ready' && storage.lettersShown(dayIndex)) return;
     // The save first: another tab may have kept a run, or have this one.
     const kept = storage.loadRun(dayIndex, puzzle.sourceWord);
     if (kept) {
