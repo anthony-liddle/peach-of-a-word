@@ -185,7 +185,7 @@ export const THEME_COPY: Record<Theme, ThemeCopy> = {
     rushName: 'Deadline',
     runToBasket: 'On to the case',
     startLine:
-      'One run a day against the clock, before you set your first word. Every word you find goes into the case.',
+      'One run a day against the clock, before you see the letters. Every word you find goes into the case.',
   },
   cute: {
     mastheadSubline: 'Pick the peaches',
@@ -209,7 +209,7 @@ export const THEME_COPY: Record<Theme, ThemeCopy> = {
     rushName: 'Peach rush',
     runToBasket: `On to the ${BASKET}`,
     // Antoine's own, 25 November.
-    startLine: `One run a day against the clock, before your first word in the ${BASKET}. Every word you find goes into your ${BASKET}.`,
+    startLine: `One run a day against the clock, before you see the letters. Every word you find goes into your ${BASKET}.`,
   },
 };
 
