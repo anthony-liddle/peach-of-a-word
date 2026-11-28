@@ -130,10 +130,10 @@ describe('the start', () => {
     expect(chip()).toBeNull();
   });
 
-  it('says what the run is, in its line', () => {
+  it('says what the run is, and that the letters end it, in its line', () => {
     renderGame();
     expect(start()).toHaveTextContent(
-      'One run a day against the clock, before your first word in the basket. Every word you find goes into your basket.',
+      'One run a day against the clock, before you see the letters. Every word you find goes into your basket.',
     );
   });
 
