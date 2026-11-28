@@ -472,9 +472,12 @@ export function Game({
       setAsking('play');
       return;
     }
+    // The letters, and the mark at the tap, so the toolbar never shows a
+    // run offered for the moment before it's saved.
+    markLettersShown();
     setChosen(true);
     focusBoardTiles();
-  }, [runPhase, focusBoardTiles]);
+  }, [runPhase, focusBoardTiles, markLettersShown]);
   const { cardShown: runCardShown } = run;
   const runFoundPeach = run.slice.found.includes(run.slice.puzzle.sourceWord);
   const endAsked = useCallback(() => {
@@ -623,13 +626,15 @@ export function Game({
             onOpenFlags={openYourFlagsFromSettings}
             rush={rush}
             chip={
-              standing && state.mode === 'daily' && !startUp ? (
+              standing &&
+              standing !== 'offered' &&
+              state.mode === 'daily' &&
+              !startUp ? (
                 <RunChip
                   standing={standing}
                   elsewhere={runPhase === 'elsewhere'}
                   record={run.record}
                   leftMs={run.leftMs}
-                  clockMs={run.clockMs}
                   onOpen={openRun}
                 />
               ) : null

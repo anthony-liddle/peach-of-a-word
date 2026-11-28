@@ -508,9 +508,10 @@ function RushGlyph() {
 
 /**
  * The run in the toolbar, on the daily only, while there's a run to reach:
- * offered (1:30), waiting (0:48 left), going in another tab, or played (57
- * points), which opens its result again. Gone once the basket has started
- * with no run, and on Endless.
+ * waiting (0:48 left), going in another tab, or played (57 points), which
+ * opens its result again. Never offered: a run is offered only before Play
+ * shows the letters, on the start, which the toolbar's button stands aside
+ * for (Antoine, 28 November 2026). Gone on Endless.
  *
  * Going in another tab it shows no time: the time saved there is running
  * down in that tab, and the run isn't paused (Antoine, 26 November).
@@ -520,35 +521,29 @@ export function RunChip({
   elsewhere,
   record,
   leftMs,
-  clockMs,
   onOpen,
 }: {
-  standing: RushStanding;
+  standing: Exclude<RushStanding, 'offered'>;
   /** Another tab has the run going. */
   elsewhere: boolean;
   record: RunRecord | null;
   leftMs: number;
-  clockMs: number;
   onOpen: () => void;
 }) {
   const [theme] = useTheme();
   const name = copy(theme).rushName;
-  const played = standing === 'played' && record;
-  const away = standing === 'waiting' && elsewhere;
+  const played = standing === 'played' ? record : null;
+  const away = !played && elsewhere;
   const detail = played
-    ? `${record.points} ${record.points === 1 ? 'point' : 'points'}`
+    ? `${played.points} ${played.points === 1 ? 'point' : 'points'}`
     : away
       ? 'In another tab'
-      : standing === 'waiting'
-        ? `${clockText(leftMs)} left`
-        : clockText(clockMs);
+      : `${clockText(leftMs)} left`;
   const spoken = played
-    ? `${name}, ${runTally(record).replace(' · ', ', ')}`
+    ? `${name}, ${runTally(played).replace(' · ', ', ')}`
     : away
       ? `${name}, going in another tab`
-      : standing === 'waiting'
-        ? `${name}, paused, ${clockSpoken(leftMs)} left`
-        : `${name}, ${clockSpoken(clockMs)} on the clock`;
+      : `${name}, paused, ${clockSpoken(leftMs)} left`;
   return (
     <button
       type="button"
