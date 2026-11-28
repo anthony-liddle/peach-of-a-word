@@ -72,6 +72,30 @@ export function dailySourceWord(
   return calendar[cycleOrder(cycle, n)[position]!]!;
 }
 
+/**
+ * The words Endless may deal on `date`. Today's rule, which the next commit
+ * changes: every calendar word but today's.
+ */
+export function endlessWords(
+  calendar: readonly string[],
+  date: Date,
+  epoch: EpochDate = DAILY_EPOCH,
+): string[] {
+  const today = dailySourceWord(calendar, date, epoch);
+  const words = calendar.filter((word) => word !== today);
+  return words.length > 0 ? words : [today];
+}
+
+/** Whether a saved Endless puzzle may be shown again. Today: always. */
+export function endlessMayShow(
+  _word: string,
+  _calendar: readonly string[],
+  _date: Date,
+  _epoch: EpochDate = DAILY_EPOCH,
+): boolean {
+  return true;
+}
+
 export interface EndlessSourceOptions {
   /** A word this source must never draw, in practice today's daily word. */
   readonly exclude?: string | undefined;

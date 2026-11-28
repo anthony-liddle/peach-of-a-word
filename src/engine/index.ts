@@ -24,5 +24,7 @@ export {
   dayIndex,
   dailySourceWord,
   createEndlessSource,
+  endlessMayShow,
+  endlessWords,
   type EndlessSourceOptions,
 } from './daily.ts';
