@@ -10,6 +10,8 @@ import {
 import {
   computeTier,
   createEndlessSource,
+  endlessMayShow,
+  endlessWords,
   createPuzzle,
   dailyRackOrder,
   dailySourceWord,
@@ -646,8 +648,11 @@ export function useGame(
   audio: AudioEngine,
   storage: GameStorage = new GameStorage(),
 ): GameApi {
+  // The day the page opened on, which the daily stays on until a reload, and
+  // which Endless counts the days that have passed from.
+  const [openedOn] = useState(() => new Date());
   const makeDailyPayload = useCallback((): SlicePayload => {
-    const today = new Date();
+    const today = openedOn;
     // Two epochs on purpose. The crown is selected from the calendar's movable
     // epoch (re-anchored by a regeneration), but the storage and streak key is
     // days since the fixed STORAGE_EPOCH, so re-anchoring the calendar never
@@ -667,7 +672,7 @@ export function useGame(
       dayIndex: idx,
       restoreFound: storage.loadDayProgress(idx, word),
     };
-  }, [data, storage]);
+  }, [data, storage, openedOn]);
 
   const endlessPayload = useCallback(
     (word: string, restoreFound: string[]): SlicePayload => ({
@@ -690,9 +695,16 @@ export function useGame(
     // A saved puzzle is rebuilt from its word alone, even one that has left
     // the calendar or has no card entry: the card shows the word without one.
     const stored = storage.loadEndless();
+    const saved = stored && stored !== 'lost' ? stored : null;
+    // A saved puzzle on today's word or a day still to come would show that
+    // day's letters early, so a new one is dealt, said as a lost one is.
+    const { epoch, words } = data.dailyCalendar;
+    const early =
+      saved !== null &&
+      !endlessMayShow(saved.sourceWord, words, openedOn, epoch);
     const endless =
-      stored && stored !== 'lost'
-        ? buildSlice(endlessPayload(stored.sourceWord, stored.found))
+      saved && !early
+        ? buildSlice(endlessPayload(saved.sourceWord, saved.found))
         : null;
     // The board the player was on, the same day: Endless reopens if it was
     // the board in play today. A new day opens on the daily.
@@ -701,7 +713,7 @@ export function useGame(
       mode: reopen ? 'endless' : 'daily',
       daily,
       endless,
-      endlessLost: stored === 'lost',
+      endlessLost: stored === 'lost' || early,
     };
   });
 
@@ -711,7 +723,7 @@ export function useGame(
   /**
    * The endless cycle. Held in a ref rather than a memo because the cursor is
    * the whole guarantee: React may discard a memo, and a discarded cycle would
-   * quietly start repeating. Both the calendar and the daily word are fixed for
+   * quietly start repeating. Both the pool and the daily word are fixed for
    * the life of a session, so in practice the cursor is built once; the guard is
    * there so a future regeneration of either cannot leave a stale exclusion.
    *
@@ -729,14 +741,27 @@ export function useGame(
   const dailyWord = game.daily.puzzle.sourceWord;
   const endlessWord = game.endless?.puzzle.sourceWord;
 
+  // The boards whose day has passed, counted from the day the page opened
+  // on, so a page left open past midnight never deals the new day's.
+  const endlessPool = useMemo(
+    () =>
+      endlessWords(
+        data.dailyCalendar.words,
+        openedOn,
+        data.dailyCalendar.epoch,
+      ),
+    [data, openedOn],
+  );
+
   const freshEndlessSlice = useCallback((): Slice => {
-    const words = data.dailyCalendar.words;
+    const words = endlessPool;
     const held = endlessCursor.current;
-    // Endless draws from the same eligible calendar words as the daily, so a
-    // sub-floor word never headlines endless either. Today's daily word is
-    // excluded so the two modes never serve the same rack on the same day, and
-    // the word already on screen seeds the boundary so a rehydrated game is not
-    // handed straight back by the first New Puzzle.
+    // Endless draws from the calendar's days that have passed, so a sub-floor
+    // word never headlines endless, and no day's letters show before its day.
+    // Today's daily word is excluded so the two modes never serve the same
+    // rack on the same day, and the word already on screen seeds the boundary
+    // so a rehydrated game is not handed straight back by the first New
+    // Puzzle.
     const cursor =
       held && held.words === words && held.dailyWord === dailyWord
         ? held
@@ -750,7 +775,7 @@ export function useGame(
           };
     endlessCursor.current = cursor;
     return buildSlice(endlessPayload(cursor.next(), []));
-  }, [data, endlessPayload, dailyWord, endlessWord]);
+  }, [endlessPool, endlessPayload, dailyWord, endlessWord]);
 
   const view = useMemo<GameView>(
     () => ({ mode: game.mode, ...active }),
