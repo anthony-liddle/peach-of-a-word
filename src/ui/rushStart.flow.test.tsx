@@ -237,6 +237,71 @@ describe("Play ends the day's run", () => {
   });
 });
 
+/** A run kept on each of these days before today, `back` days ago. */
+function runsOn(save: KeyValueStore, ...back: number[]) {
+  const storage = new GameStorage(save);
+  for (const n of back)
+    storage.saveRun(today() - n, {
+      sourceWord: 'serenade',
+      words: ['sea', 'near'],
+      points: 3,
+      peach: false,
+      best: { word: 'near', points: 2 },
+      endedEarly: false,
+      leftMs: 0,
+      clockMs: 90_000,
+      peachCardOwed: false,
+    });
+}
+
+/*
+ * Peach rush's streak (Antoine, 28 November 2026): the flame and the count
+ * after the button's own words, and on the run's result, from 1.
+ */
+describe("the run's streak", () => {
+  it("is on the start's Peach rush, from yesterday's run", () => {
+    const save = secondDay();
+    runsOn(save, 1, 2);
+    renderGame(save);
+    const rush = within(start()!).getByRole('button', { name: /^Peach rush/ });
+    expect(rush).toHaveAccessibleName(
+      'Peach rush, 1 minute 30 seconds on the clock, streak, 2 days',
+    );
+    expect(rush).toHaveTextContent(/2$/);
+  });
+
+  it('says nothing with no run yesterday', () => {
+    const save = secondDay();
+    runsOn(save, 2);
+    renderGame(save);
+    expect(
+      within(start()!).getByRole('button', { name: /^Peach rush/ }),
+    ).toHaveAccessibleName('Peach rush, 1 minute 30 seconds on the clock');
+  });
+
+  it("is on the toolbar's button and the result once today's run is played", () => {
+    const save = secondDay();
+    runsOn(save, 0, 1, 2);
+    renderGame(save);
+    expect(chip()).toHaveAccessibleName(
+      'Peach rush, 2 words, 3 points, streak, 3 days',
+    );
+    fireEvent.click(chip()!);
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      'Peach rush streak, 3 days',
+    );
+  });
+
+  it('is "1 day" from the first run', () => {
+    const save = secondDay();
+    runsOn(save, 0);
+    renderGame(save);
+    expect(chip()).toHaveAccessibleName(
+      'Peach rush, 2 words, 3 points, streak, 1 day',
+    );
+  });
+});
+
 describe('no start', () => {
   it("on a browser's first day: no start, no button, the letters on load", () => {
     renderGame(store());
