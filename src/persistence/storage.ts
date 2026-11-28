@@ -407,6 +407,14 @@ export class GameStorage {
     return out;
   }
 
+  /** The day Play showed the letters. #220's rule keeps none: the next commit keeps it. */
+  markLettersShown(_dayIndex: number): void {}
+
+  /** Whether Play showed this day's letters. #220's rule never asks. */
+  lettersShown(_dayIndex: number): boolean {
+    return false;
+  }
+
   /** The run in flight, or null when there is none or it can't be read. */
   loadRunInFlight(): RunInFlight | null {
     const f: unknown = this.read().runInFlight;

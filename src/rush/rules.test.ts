@@ -172,11 +172,25 @@ describe("where today's run stands", () => {
     openedBefore: true,
     canSave: true,
     offerOn: true,
+    lettersShown: false,
   };
 
-  it('is offered until the basket has a find', () => {
+  it('is offered until Play shows the letters (Antoine, 28 November)', () => {
     expect(rushStanding(base)).toBe('offered');
+    expect(rushStanding({ ...base, lettersShown: true })).toBeNull();
+  });
+
+  it('a find still counts as the letters shown', () => {
     expect(rushStanding({ ...base, basketFound: 1 })).toBeNull();
+  });
+
+  it('a run waiting or played stays once the letters have shown', () => {
+    expect(rushStanding({ ...base, lettersShown: true, waiting: true })).toBe(
+      'waiting',
+    );
+    expect(rushStanding({ ...base, lettersShown: true, played: true })).toBe(
+      'played',
+    );
   });
 
   it("isn't offered on a browser's first day", () => {

@@ -30,6 +30,8 @@ export function rushStanding({
   canSave: boolean;
   /** Settings' Offer Peach rush. */
   offerOn: boolean;
+  /** Whether Play has shown today's letters. #220's rule doesn't ask yet. */
+  lettersShown?: boolean;
 }): RushStanding | null {
   if (played) return 'played';
   if (waiting) return 'waiting';

@@ -111,17 +111,14 @@ describe('the way in', () => {
     expect(rushButton()).toBeNull();
   });
 
-  it('is on the start from the second day, then in the toolbar after Play, until the first word', () => {
+  it('is on the start from the second day, and gone once Play shows the letters', () => {
     renderGame();
     expect(rushButton()).toHaveAccessibleName(
       'Peach rush, 1 minute 30 seconds on the clock',
     );
     expect(document.querySelector('.runchip')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
-    expect(document.querySelector('.runchip')).toHaveAccessibleName(
-      'Peach rush, 1 minute 30 seconds on the clock',
-    );
-    type('sea');
+    expect(document.querySelector('.runchip')).toBeNull();
     expect(rushButton()).toBeNull();
   });
 
