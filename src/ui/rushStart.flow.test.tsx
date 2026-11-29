@@ -414,7 +414,8 @@ describe('a run waiting', () => {
     );
   });
 
-  it('says another tab has it, and Play goes straight to the board', () => {
+  /** The start in this tab while the run goes in another. */
+  function goingElsewhere() {
     const save = secondDay();
     runWaiting(save, 'running');
     renderGame(save);
@@ -423,13 +424,48 @@ describe('a run waiting', () => {
         new StorageEvent('storage', { key: 'eight-letters/v1' }),
       );
     });
+    return save;
+  }
+
+  it("says another tab has it, and Play asks End's question, saying so", () => {
+    goingElsewhere();
     expect(
       within(start()!).getByRole('button', {
         name: 'Peach rush, going in another tab',
       }),
     ).toHaveTextContent('In another tab');
     fireEvent.click(play());
+    const ask = screen.getByRole('alertdialog', { name: 'End the run?' });
+    expect(ask).toHaveAccessibleDescription(
+      "It's going in another tab. It's your one today.",
+    );
+    expect(
+      within(ask).getByRole('button', { name: 'Keep playing' }),
+    ).toHaveFocus();
+    expect(tileLetters()).toBe('');
+  });
+
+  it("End there ends the other tab's run, kept with its words, and shows the letters", () => {
+    const save = goingElsewhere();
+    fireEvent.click(play());
+    fireEvent.click(screen.getByRole('button', { name: 'End' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
+    const kept = new GameStorage(save).loadRun(today(), 'serenade');
+    expect(kept?.words).toEqual(['sea', 'near']);
+    expect(new GameStorage(save).loadRunInFlight()).toBeNull();
     expect(tileLetters()).toHaveLength(8);
+    expect(basketWords()).toEqual(expect.arrayContaining(['sea', 'near']));
+  });
+
+  it('Keep playing there opens the run here, saying another tab has it, with no letters', () => {
+    const save = goingElsewhere();
+    fireEvent.click(play());
+    fireEvent.click(screen.getByRole('button', { name: 'Keep playing' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(
+      screen.getByText('This run is going in another tab.'),
+    ).toBeInTheDocument();
+    expect(tileLetters()).toBe('');
+    expect(new GameStorage(save).lettersShown(today())).toBe(false);
   });
 });

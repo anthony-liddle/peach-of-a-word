@@ -414,6 +414,48 @@ describe('two tabs, with the browser lock', () => {
     expect(b.current.slice.found).toEqual(['near']);
   });
 
+  /*
+   * Play in a second tab while the run goes in the first asks End's question
+   * there (Antoine, 28 November 2026, question 14), and End ends the first
+   * tab's run from the save, which holds every find it made.
+   */
+  it("ended from the second tab, the first tab's run is kept with every word it found", async () => {
+    const store = sharedStore();
+    const { lock } = fakeLocks();
+    const a = openTab(store, { lock: lock() });
+    const b = openTab(store, { lock: lock() });
+    act(() => a.current.start());
+    await settle();
+    find(a, 'sea');
+    find(a, 'near');
+    anotherTabSaved();
+    expect(b.current.phase).toBe('elsewhere');
+
+    act(() => b.current.end());
+    expect(b.current.phase).toBe('over');
+    expect(b.current.record?.words).toEqual(['sea', 'near']);
+    expect(b.current.record?.endedEarly).toBe(true);
+    expect(new GameStorage(store).loadRunInFlight()).toBeNull();
+  });
+
+  it('the first tab, hearing it, shows the result and lets the lock go', async () => {
+    const store = sharedStore();
+    const { lock } = fakeLocks();
+    const lockA = lock();
+    const a = openTab(store, { lock: lockA });
+    const b = openTab(store, { lock: lock() });
+    act(() => a.current.start());
+    await settle();
+    find(a, 'sea');
+    anotherTabSaved();
+    act(() => b.current.end());
+    anotherTabSaved();
+    expect(a.current.phase).toBe('over');
+    expect(a.current.record?.words).toEqual(['sea']);
+    await settle();
+    expect(await lockA.held()).toBe(false);
+  });
+
   it('starts without the lock when the browser refuses the request', async () => {
     const refusing: RushLock = {
       take: () => Promise.reject(new Error('refused')),
