@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createEndlessSource, dailySourceWord, dayIndex } from './daily.ts';
+import {
+  createEndlessSource,
+  dailySourceWord,
+  dayIndex,
+  endlessMayShow,
+  endlessWords,
+} from './daily.ts';
 
 const EPOCH = { year: 2026, month: 1, day: 1 };
 
@@ -174,5 +180,61 @@ describe('createEndlessSource', () => {
 
   it('throws on an empty calendar', () => {
     expect(() => createEndlessSource([])).toThrow();
+  });
+});
+
+/**
+ * Endless deals only boards whose day has passed (Antoine, 24 November 2026),
+ * so it never shows a day's letters before that day, or today's before Play.
+ * A made-up calendar and epoch, so no real day's word is in these tests.
+ */
+describe('endlessWords and endlessMayShow', () => {
+  const calendar = ['alpha', 'bravo', 'charlie', 'delta', 'echo'];
+  const epoch = { year: 2030, month: 3, day: 10 };
+  /** Noon on the calendar's day `n`, local time, as the game reads days. */
+  const onDay = (n: number) => new Date(2030, 2, 10 + n, 12);
+
+  it('are the days before today, never today or a day to come', () => {
+    // Day 3 is delta's: alpha, bravo and charlie have passed.
+    expect(dailySourceWord(calendar, onDay(3), epoch)).toBe('delta');
+    expect(endlessWords(calendar, onDay(3), epoch)).toEqual([
+      'alpha',
+      'bravo',
+      'charlie',
+    ]);
+  });
+
+  it("grow by one at midnight, by the day's own word", () => {
+    expect(endlessWords(calendar, onDay(4), epoch)).toEqual([
+      'alpha',
+      'bravo',
+      'charlie',
+      'delta',
+    ]);
+  });
+
+  it("are every word but today's once each has had its day", () => {
+    // Day 7 is in the calendar's second pass, whose order is reshuffled.
+    const today = dailySourceWord(calendar, onDay(7), epoch);
+    const words = endlessWords(calendar, onDay(7), epoch);
+    expect([...words].sort()).toEqual(
+      calendar.filter((w) => w !== today).sort(),
+    );
+  });
+
+  it("are today's word alone on the calendar's first day", () => {
+    // No day has passed, and today's board is the one that's no surprise.
+    expect(endlessWords(calendar, onDay(0), epoch)).toEqual(['alpha']);
+    expect(endlessWords(calendar, onDay(-3), epoch)).toEqual(['alpha']);
+  });
+
+  it("may show a passed day's word, or one off the calendar", () => {
+    expect(endlessMayShow('bravo', calendar, onDay(3), epoch)).toBe(true);
+    expect(endlessMayShow('foxtrot', calendar, onDay(3), epoch)).toBe(true);
+  });
+
+  it("may not show today's word, or a day's still to come", () => {
+    expect(endlessMayShow('delta', calendar, onDay(3), epoch)).toBe(false);
+    expect(endlessMayShow('echo', calendar, onDay(3), epoch)).toBe(false);
   });
 });

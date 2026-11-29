@@ -72,6 +72,52 @@ export function dailySourceWord(
   return calendar[cycleOrder(cycle, n)[position]!]!;
 }
 
+/**
+ * The words Endless may deal on `date`: the boards whose day has passed,
+ * never today's or a day's still to come (Antoine, 24 November 2026). Endless
+ * would otherwise show a day's letters before that day, and today's before
+ * the daily's Play.
+ *
+ * The calendar's first pass is its committed order, so the days before today
+ * are its first words. Once today is past that pass, every word has had its
+ * day, and a later pass only reshuffles words already shown: all of them but
+ * today's may be dealt.
+ *
+ * On the calendar's first day, or with a clock set before it, no day has
+ * passed. Today's board is then the only one that's no surprise, so it is the
+ * whole pool.
+ */
+export function endlessWords(
+  calendar: readonly string[],
+  date: Date,
+  epoch: EpochDate = DAILY_EPOCH,
+): string[] {
+  const n = calendar.length;
+  const today = dailySourceWord(calendar, date, epoch);
+  const days = Math.min(Math.max(0, dayIndex(date, epoch)), n);
+  const order = cycleOrder(0, n);
+  const passed = Array.from({ length: days }, (_, d) => calendar[order[d]!]!);
+  const words = passed.filter((word) => word !== today);
+  return words.length > 0 ? words : [today];
+}
+
+/**
+ * Whether a saved Endless puzzle on `word` may be shown again on `date`: a
+ * board whose day has passed, or a word no longer on the calendar, which no
+ * day will deal. Today's word and a day's still to come may not, and a new
+ * puzzle is dealt in their place. (On the calendar's first day, today's is
+ * the whole pool, as `endlessWords` says.)
+ */
+export function endlessMayShow(
+  word: string,
+  calendar: readonly string[],
+  date: Date,
+  epoch: EpochDate = DAILY_EPOCH,
+): boolean {
+  if (!calendar.includes(word)) return true;
+  return endlessWords(calendar, date, epoch).includes(word);
+}
+
 export interface EndlessSourceOptions {
   /** A word this source must never draw, in practice today's daily word. */
   readonly exclude?: string | undefined;
@@ -87,9 +133,11 @@ export interface EndlessSourceOptions {
  * Each pass is a fresh shuffle of the pool, handed out one word at a time, so no
  * word repeats until the pool is exhausted. Reaching the end reshuffles, and the
  * first word of the new pass is forced to differ from the last of the old, which
- * is the same boundary rule the daily cycle uses. The pool is the eligible daily
- * calendar minus the excluded word, so a sub-floor word can never headline
- * endless and endless can never serve the day's daily rack.
+ * is the same boundary rule the daily cycle uses. The pool is the words it is
+ * given minus the excluded word. In the game those are `endlessWords`, the
+ * calendar's days that have passed, so a sub-floor word can never headline
+ * endless, and endless never serves the day's daily rack or a day still to
+ * come.
  *
  * The daily's `cycleOrder` is deliberately not reused: its cycle 0 is the
  * identity permutation, so endless would replay the committed calendar order,

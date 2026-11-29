@@ -282,9 +282,27 @@ function todayEpoch(): { year: number; month: number; day: number } {
   };
 }
 
+/** A calendar epoch `n` days before today, so today is the calendar's day `n`. */
+function epochDaysAgo(n: number): { year: number; month: number; day: number } {
+  const now = new Date();
+  const then = new Date(now.getFullYear(), now.getMonth(), now.getDate() - n);
+  return {
+    year: then.getFullYear(),
+    month: then.getMonth() + 1,
+    day: then.getDate(),
+  };
+}
+
+/**
+ * Today on the calendar's last day, so every other day has passed and
+ * Endless may deal all but today's word.
+ */
+const lastDayEpoch = () => epochDaysAgo(CALENDAR.length - 1);
+const LAST = CALENDAR[CALENDAR.length - 1];
+
 describe('endless New Puzzle', () => {
   function pressNewPuzzle(count: number): string[] {
-    const data = endlessData(todayEpoch());
+    const data = endlessData(lastDayEpoch());
     const cap = capturingStore();
     const { result } = renderHook(() =>
       useGame(data, new NullAudioEngine(), new GameStorage(cap.store)),
@@ -299,26 +317,26 @@ describe('endless New Puzzle', () => {
   }
 
   it('never repeats a word before the pool is exhausted', () => {
-    // The pool is the calendar minus the daily word, so a full pass is one
+    // Today is the last day, so the pool is every day before it: one
     // shorter than the calendar.
-    const pool = CALENDAR.filter((w) => w !== CALENDAR[0]);
+    const pool = CALENDAR.filter((w) => w !== LAST);
     const words = pressNewPuzzle(pool.length);
     expect([...words].sort()).toEqual([...pool].sort());
   });
 
   it('does not repeat across the pass boundary', () => {
-    const pool = CALENDAR.filter((w) => w !== CALENDAR[0]);
+    const pool = CALENDAR.filter((w) => w !== LAST);
     const words = pressNewPuzzle(pool.length + 1);
     expect(words[pool.length]).not.toBe(words[pool.length - 1]);
   });
 
   it('never serves the daily word', () => {
     const words = pressNewPuzzle(60);
-    expect(words).not.toContain(CALENDAR[0]);
+    expect(words).not.toContain(LAST);
   });
 
   it('does not hand a rehydrated endless word straight back', () => {
-    const data = endlessData(todayEpoch());
+    const data = endlessData(lastDayEpoch());
     const cap = capturingStore();
     cap.store.setItem(
       'eight-letters/v1',
@@ -350,7 +368,7 @@ describe('a reload', () => {
 
   function open(
     cap: ReturnType<typeof capturingStore>,
-    data = endlessData(todayEpoch()),
+    data = endlessData(lastDayEpoch()),
   ) {
     return renderHook(() =>
       useGame(data, new NullAudioEngine(), new GameStorage(cap.store)),
@@ -446,7 +464,7 @@ describe('a reload', () => {
     const reloaded = open(cap);
     const state = reloaded.current.state;
     expect(state.mode).toBe('endless');
-    expect(CALENDAR.slice(1)).toContain(state.puzzle.sourceWord);
+    expect(CALENDAR.slice(0, -1)).toContain(state.puzzle.sourceWord);
     expect(state.message?.body).toEqual({ kind: 'plain', text: LINE });
     expect(state.announcement.body).toEqual({ kind: 'plain', text: LINE });
 
@@ -463,6 +481,123 @@ describe('a reload', () => {
       kind: 'plain',
       text: LINE,
     });
+  });
+});
+
+/**
+ * Endless deals only boards whose day has passed (Antoine, 24 November 2026),
+ * so it never shows a day's letters before that day, or today's before Play.
+ * Today is the calendar's day 2, renegade's: serenade and lemonade have
+ * passed, and colander, grenades and reloaded are days still to come.
+ */
+describe('Endless, only the days that have passed', () => {
+  const PASSED = ['serenade', 'lemonade'];
+  const LINE =
+    "Your last Endless puzzle couldn't be brought back, so here's a new one.";
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function open(cap: ReturnType<typeof capturingStore>, data: GameData) {
+    return renderHook(() =>
+      useGame(data, new NullAudioEngine(), new GameStorage(cap.store)),
+    ).result;
+  }
+
+  /** A save holding an Endless puzzle on `word`, in play on `openOn`. */
+  function savedOn(word: string, openOn: number | null) {
+    const cap = capturingStore();
+    cap.store.setItem(
+      'eight-letters/v1',
+      JSON.stringify({
+        version: 1,
+        days: {},
+        streak: { count: 0, lastClearedDayIndex: null },
+        endless: { sourceWord: word, found: [] },
+        endlessOpenOn: openOn,
+      }),
+    );
+    return cap;
+  }
+
+  /** Every Endless word one page deals in `count` puzzles. */
+  function deal(result: ReturnType<typeof open>, count: number): string[] {
+    act(() => result.current.setMode('endless'));
+    const words = [result.current.state.puzzle.sourceWord];
+    for (let i = 1; i < count; i++) {
+      act(() => result.current.newEndless());
+      words.push(result.current.state.puzzle.sourceWord);
+    }
+    return words;
+  }
+
+  it('deals only boards whose day has passed', () => {
+    const data = endlessData(epochDaysAgo(2));
+    expect(open(capturingStore(), data).current.state.puzzle.sourceWord).toBe(
+      'renegade',
+    );
+    const words = deal(open(capturingStore(), data), 40);
+    expect(new Set(words)).toEqual(new Set(PASSED));
+  });
+
+  it('a page open past midnight deals only the days before the one it opened on', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const now = new Date();
+    vi.setSystemTime(
+      new Date(now.getFullYear(), now.getMonth(), now.getDate(), 22),
+    );
+    const data = endlessData(epochDaysAgo(2));
+    const page = open(capturingStore(), data);
+    expect(page.current.state.puzzle.sourceWord).toBe('renegade');
+
+    // Midnight: colander's day arrives under the open page.
+    vi.setSystemTime(
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9),
+    );
+    const words = deal(page, 40);
+    expect(new Set(words)).toEqual(new Set(PASSED));
+  });
+
+  it('deals a new puzzle for a saved one on a day still to come, and says so', () => {
+    const data = endlessData(epochDaysAgo(2));
+    const entered = open(savedOn('grenades', null), data);
+    act(() => entered.current.setMode('endless'));
+    const state = entered.current.state;
+    expect(PASSED).toContain(state.puzzle.sourceWord);
+    expect(state.message?.body).toEqual({ kind: 'plain', text: LINE });
+  });
+
+  it("deals a new puzzle for a saved one on today's word, and says so", () => {
+    const data = endlessData(epochDaysAgo(2));
+    const entered = open(savedOn('renegade', null), data);
+    act(() => entered.current.setMode('endless'));
+    const state = entered.current.state;
+    expect(PASSED).toContain(state.puzzle.sourceWord);
+    expect(state.message?.body).toEqual({ kind: 'plain', text: LINE });
+  });
+
+  it('a reload into Endless on a day still to come deals a new one, said once, and keeps it', () => {
+    const data = endlessData(epochDaysAgo(2));
+    const today = dayIndex(new Date(), STORAGE_EPOCH);
+    const cap = savedOn('reloaded', today);
+    const reloaded = open(cap, data);
+    const state = reloaded.current.state;
+    expect(state.mode).toBe('endless');
+    expect(PASSED).toContain(state.puzzle.sourceWord);
+    expect(state.message?.body).toEqual({ kind: 'plain', text: LINE });
+
+    const again = open(cap, data);
+    expect(again.current.state.puzzle.sourceWord).toBe(state.puzzle.sourceWord);
+    expect(again.current.state.message).toBeNull();
+  });
+
+  it('keeps a saved puzzle on a day that has passed', () => {
+    const data = endlessData(epochDaysAgo(2));
+    const entered = open(savedOn('lemonade', null), data);
+    act(() => entered.current.setMode('endless'));
+    expect(entered.current.state.puzzle.sourceWord).toBe('lemonade');
+    expect(entered.current.state.message).toBeNull();
   });
 });
 
