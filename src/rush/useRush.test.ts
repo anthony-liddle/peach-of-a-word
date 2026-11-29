@@ -438,6 +438,39 @@ describe('two tabs, with the browser lock', () => {
     expect(new GameStorage(store).loadRunInFlight()).toBeNull();
   });
 
+  /*
+   * The second tab knows only the time the first tab last saved, at Start
+   * or its last find. The first tab has the clock, so it puts its own time
+   * left into the kept run (Antoine, 28 November 2026), and the second tab
+   * follows when it hears that.
+   */
+  it("the first tab's real time left goes into the kept run, and the second tab follows", async () => {
+    const store = sharedStore();
+    const { lock } = fakeLocks();
+    const a = openTab(store, { lock: lock() });
+    const b = openTab(store, { lock: lock() });
+    act(() => a.current.start());
+    await settle();
+    tick(10_000);
+    find(a, 'sea');
+    // Forty seconds more with no find: the save still says 1:20.
+    tick(40_000);
+    anotherTabSaved();
+    act(() => b.current.end());
+    expect(b.current.record?.leftMs).toBe(80_000);
+
+    anotherTabSaved();
+    expect(a.current.phase).toBe('over');
+    expect(a.current.record?.leftMs).toBe(40_000);
+    expect(new GameStorage(store).loadRun(DAY, 'serenade')?.leftMs).toBe(
+      40_000,
+    );
+
+    anotherTabSaved();
+    expect(b.current.record?.leftMs).toBe(40_000);
+    expect(b.current.record?.words).toEqual(['sea']);
+  });
+
   it('the first tab, hearing it, shows the result and lets the lock go', async () => {
     const store = sharedStore();
     const { lock } = fakeLocks();
