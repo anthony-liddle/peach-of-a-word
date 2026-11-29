@@ -63,6 +63,9 @@ export function RunView({
   const timeSaid = timeAtMount === null ? run.timeSpoken : '';
   const { slice, phase, leftMs, clockMs } = run;
   const last = phase === 'running' && leftMs <= 10_000;
+  // Ended from another tab, the time here is only what that tab last saved,
+  // so the clock and its bar go, as the result says no time.
+  const noClock = phase === 'over' && run.record?.endedElsewhere === true;
   const words = [...slice.found].reverse();
   const covered =
     phase === 'ready' || phase === 'paused' || phase === 'elsewhere';
@@ -96,17 +99,19 @@ export function RunView({
                 </button>
               ) : null}
               <p className="runhead__name">{name}</p>
-              <div
-                role="timer"
-                aria-label={`Time left, ${clockSpoken(leftMs)}`}
-                className={
-                  last
-                    ? 'runhead__clock runhead__clock--last'
-                    : 'runhead__clock'
-                }
-              >
-                {clockText(leftMs)}
-              </div>
+              {noClock ? null : (
+                <div
+                  role="timer"
+                  aria-label={`Time left, ${clockSpoken(leftMs)}`}
+                  className={
+                    last
+                      ? 'runhead__clock runhead__clock--last'
+                      : 'runhead__clock'
+                  }
+                >
+                  {clockText(leftMs)}
+                </div>
+              )}
               {phase === 'running' || phase === 'paused' ? (
                 <button
                   type="button"
@@ -117,14 +122,16 @@ export function RunView({
                 </button>
               ) : null}
             </div>
-            <div className="runhead__track" aria-hidden="true">
-              <span
-                className={
-                  last ? 'runhead__fill runhead__fill--last' : 'runhead__fill'
-                }
-                style={{ width: `${(leftMs / clockMs) * 100}%` }}
-              />
-            </div>
+            {noClock ? null : (
+              <div className="runhead__track" aria-hidden="true">
+                <span
+                  className={
+                    last ? 'runhead__fill runhead__fill--last' : 'runhead__fill'
+                  }
+                  style={{ width: `${(leftMs / clockMs) * 100}%` }}
+                />
+              </div>
+            )}
             <p className="runhead__tally">
               <strong>{slice.totalScore}</strong>{' '}
               {slice.totalScore === 1 ? 'point' : 'points'} ·{' '}
