@@ -469,6 +469,8 @@ describe('a run waiting', () => {
     expect(result).not.toHaveTextContent(/left/);
     // Nor the run's clock behind it, which shows the time the other tab saved.
     expect(screen.queryByRole('timer')).toBeNull();
+    // Nor its time bar, whose fill is the same saved time.
+    expect(document.querySelector('.runhead__track')).toBeNull();
   });
 
   it('Keep playing there opens the run here, saying another tab has it, with no letters', () => {
