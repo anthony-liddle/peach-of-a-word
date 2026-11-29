@@ -18,7 +18,7 @@ import {
   startedLine,
   timeLeft,
 } from './clock.ts';
-import { recordOf, TIMES_UP, timesUpLine } from './record.ts';
+import { ENDED_ELSEWHERE, recordOf, TIMES_UP, timesUpLine } from './record.ts';
 import { browserLock, type RushLock } from './lock.ts';
 import { runSlice, stepRun } from './play.ts';
 import { debugCore } from './debug.ts';
@@ -229,7 +229,7 @@ export function useRush({
   );
 
   const finish = useCallback(
-    (early: boolean, left: number) => {
+    (early: boolean, left: number, elsewhere = false) => {
       letGo();
       const done: Core = {
         ...coreRef.current,
@@ -240,13 +240,18 @@ export function useRush({
         slice: { ...coreRef.current.slice, composing: [] },
       };
       commit(done);
-      const kept = recordOf({
-        puzzle,
-        found: done.slice.found,
-        endedEarly: early,
-        leftMs: left,
-        clockMs: done.clockMs,
-      });
+      const kept: RunRecord = {
+        ...recordOf({
+          puzzle,
+          found: done.slice.found,
+          endedEarly: early,
+          leftMs: left,
+          clockMs: done.clockMs,
+        }),
+        // Ended from another tab, which knew only the time saved at Start or
+        // the last find: its result says no time.
+        ...(elsewhere ? { endedElsewhere: true } : {}),
+      };
       if (storage.saveRun(dayIndex, kept)) {
         setRecord(kept);
         onCarry(kept.words);
@@ -476,7 +481,7 @@ export function useRush({
       const f = todayFlight();
       if (!f) return;
       commit(fromFlight(f, 'paused'));
-      finish(true, f.leftMs);
+      finish(true, f.leftMs, true);
       return;
     }
     if (c.phase !== 'running' && c.phase !== 'paused') return;
@@ -542,11 +547,13 @@ export function useRush({
     if (core.phase === 'over')
       return plain(
         core.endedEarly
-          ? `Ended with ${clockText(core.leftMs)} left.`
+          ? record?.endedElsewhere
+            ? `${ENDED_ELSEWHERE}.`
+            : `Ended with ${clockText(core.leftMs)} left.`
           : `${TIMES_UP}.`,
       );
     return core.slice.message;
-  }, [core]);
+  }, [core, record]);
 
   const cardShown = useCallback(() => {
     setRecord((r) => {

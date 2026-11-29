@@ -71,7 +71,7 @@ export interface RunRecord {
   /**
    * Ended from End's question in another tab while this run went in one
    * tab. That tab knew only the time saved at Start or the last find, so the
-   * result says no time. #220 doesn't keep it yet: the next commit does.
+   * result says no time. Absent on every other run.
    */
   endedElsewhere?: boolean;
   /** The run's own length, read at Start: 1:30, or Longer clock's 3:00. */
@@ -492,6 +492,7 @@ function readRun(entry: unknown): RunRecord | null {
         ? { word: best.word, points: best.points }
         : null,
     endedEarly: r.endedEarly === true,
+    ...(r.endedElsewhere === true ? { endedElsewhere: true } : {}),
     leftMs: r.leftMs,
     clockMs: r.clockMs,
     peachCardOwed: r.peachCardOwed === true,

@@ -73,6 +73,13 @@ export function runTally(run: Pick<RunRecord, 'words' | 'points'>): string {
 
 export const TIMES_UP = "Time's up";
 
+/**
+ * A run ended from End's question in another tab (Antoine, 28 November
+ * 2026): that tab knew only the time saved at Start or the last find, so
+ * the result says no time.
+ */
+export const ENDED_ELSEWHERE = 'Ended early';
+
 /** Said as the clock runs out: "Time's up. 14 words, 57 points." */
 export function timesUpLine(run: Pick<RunRecord, 'words' | 'points'>): string {
   return `${TIMES_UP}. ${counted(run.words.length, 'word')}, ${counted(run.points, 'point')}.`;

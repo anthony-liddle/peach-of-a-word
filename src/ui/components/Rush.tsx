@@ -6,7 +6,7 @@ import type { RushApi } from '@/rush/useRush.ts';
 import type { RushStanding } from '@/rush/offer.ts';
 import { Flame } from './TierMeter.tsx';
 import { clockSpoken, clockText } from '@/rush/clock.ts';
-import { runTally, TIMES_UP } from '@/rush/record.ts';
+import { ENDED_ELSEWHERE, runTally, TIMES_UP } from '@/rush/record.ts';
 import { runShareText } from '@/rush/share.ts';
 import { useAnnouncedText, type Slice } from '../useGame.ts';
 import { useGlobalKeys } from '../useGlobalKeys.ts';
@@ -267,7 +267,9 @@ export function RunEndCard({
   }, [onBasket]);
 
   const heading = record.endedEarly
-    ? `Ended with ${clockText(record.leftMs)} left`
+    ? record.endedElsewhere
+      ? ENDED_ELSEWHERE
+      : `Ended with ${clockText(record.leftMs)} left`
     : TIMES_UP;
   const words = [...record.words].reverse();
 
