@@ -467,6 +467,8 @@ describe('a run waiting', () => {
       within(result).getByRole('heading', { name: 'Ended early' }),
     ).toBeInTheDocument();
     expect(result).not.toHaveTextContent(/left/);
+    // Nor the run's clock behind it, which shows the time the other tab saved.
+    expect(screen.queryByRole('timer')).toBeNull();
   });
 
   it('Keep playing there opens the run here, saying another tab has it, with no letters', () => {
