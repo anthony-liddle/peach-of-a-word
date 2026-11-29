@@ -476,15 +476,17 @@ export function Game({
     setTimeout(() => tilesRef.current?.focus({ preventScroll: true }), 0);
   }, [game]);
   // Play on the start: the letters, and the focus on them, where typing
-  // goes. Over a run paused here, End's question first, so Play never ends
-  // the day's one run unasked; over a run going in another tab there's
-  // nothing here to end.
+  // goes. Over a run waiting, here or going in another tab, End's question
+  // first.
   const focusBoardTiles = useCallback(
     () => setTimeout(() => tilesRef.current?.focus({ preventScroll: true }), 0),
     [],
   );
   const onPlay = useCallback(() => {
-    if (runPhase === 'paused') {
+    // A run waiting here, or going in another tab: End's question first, so
+    // Play never ends the day's one run unasked, and another tab's paused
+    // run can't be studied here (Antoine, 28 November 2026, question 14).
+    if (runPhase === 'paused' || runPhase === 'elsewhere') {
       setAsking('play');
       return;
     }
@@ -754,7 +756,13 @@ export function Game({
           />
         )}
 
-        {asking && <EndAsk onEnd={endAsked} onKeep={keepAsked} />}
+        {asking && (
+          <EndAsk
+            elsewhere={asking === 'play' && runPhase === 'elsewhere'}
+            onEnd={endAsked}
+            onKeep={keepAsked}
+          />
+        )}
 
         {view === 'run' && runEndOpen && run.record && (
           <RunEndCard

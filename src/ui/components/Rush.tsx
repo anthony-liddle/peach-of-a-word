@@ -378,9 +378,15 @@ export function RunEndCard({
  * the day's one run.
  */
 export function EndAsk({
+  elsewhere = false,
   onEnd,
   onKeep,
 }: {
+  /**
+   * Asked from Play in this tab while the run goes in another (Antoine, 28
+   * November 2026): the question says so.
+   */
+  elsewhere?: boolean;
   onEnd: () => void;
   onKeep: () => void;
 }) {
@@ -410,6 +416,7 @@ export function EndAsk({
           End the run?
         </h2>
         <p className="endask__msg" id={msgId}>
+          {elsewhere && <>It&rsquo;s going in another tab. </>}
           It&rsquo;s your one today.
         </p>
         <div className="endask__buttons">

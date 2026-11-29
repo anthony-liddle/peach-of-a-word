@@ -342,6 +342,9 @@ export function useRush({
       if (c.phase === 'over' || c.frozen) return;
       const kept = storage.loadRun(dayIndex, puzzle.sourceWord);
       if (kept) {
+        // Kept by another tab, ended there or by End's question there: the
+        // result, and the lock this tab held while its clock ran goes too.
+        letGo();
         setRecord(kept);
         commit(fromRecord(kept));
         return;
@@ -361,6 +364,7 @@ export function useRush({
     fromRecord,
     todayFlight,
     fromFlight,
+    letGo,
   ]);
 
   // While another tab has the run, watch its lock. Free now, or freed later
@@ -464,13 +468,24 @@ export function useRush({
 
   const end = useCallback(() => {
     const c = coreRef.current;
+    if (c.phase === 'elsewhere') {
+      // Ended from End's question here while another tab has the run going
+      // (Antoine, 28 November 2026): the run as that tab last saved it,
+      // which is every word it found, since each find is saved. That tab
+      // hears the kept run and shows its result.
+      const f = todayFlight();
+      if (!f) return;
+      commit(fromFlight(f, 'paused'));
+      finish(true, f.leftMs);
+      return;
+    }
     if (c.phase !== 'running' && c.phase !== 'paused') return;
     const left =
       c.phase === 'running' && c.endsAt !== null
         ? timeLeft(c.endsAt, performance.now())
         : c.leftMs;
     finish(true, left);
-  }, [finish]);
+  }, [finish, todayFlight, fromFlight]);
 
   const act = useCallback((action: Action) => {
     const c = coreRef.current;

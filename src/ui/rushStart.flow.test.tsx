@@ -437,7 +437,7 @@ describe('a run waiting', () => {
     fireEvent.click(play());
     const ask = screen.getByRole('alertdialog', { name: 'End the run?' });
     expect(ask).toHaveAccessibleDescription(
-      "It's going in another tab. It's your one today.",
+      'It’s going in another tab. It’s your one today.',
     );
     expect(
       within(ask).getByRole('button', { name: 'Keep playing' }),
