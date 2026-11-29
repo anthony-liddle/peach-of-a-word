@@ -68,6 +68,12 @@ export interface RunRecord {
   endedEarly: boolean;
   /** Milliseconds left when it ended: 0 when the clock ran out. */
   leftMs: number;
+  /**
+   * Ended from End's question in another tab while this run went in one
+   * tab. That tab knew only the time saved at Start or the last find, so the
+   * result says no time. #220 doesn't keep it yet: the next commit does.
+   */
+  endedElsewhere?: boolean;
   /** The run's own length, read at Start: 1:30, or Longer clock's 3:00. */
   clockMs: number;
   /**

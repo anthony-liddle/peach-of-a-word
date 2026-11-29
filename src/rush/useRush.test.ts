@@ -440,11 +440,12 @@ describe('two tabs, with the browser lock', () => {
 
   /*
    * The second tab knows only the time the first tab last saved, at Start
-   * or its last find. The first tab has the clock, so it puts its own time
-   * left into the kept run (Antoine, 28 November 2026), and the second tab
-   * follows when it hears that.
+   * or its last find, and the first tab's own time can't be put in the kept
+   * run reliably: the second tab's next writes, made from its copy of the
+   * save, can put the old time back. So a run ended from another tab says
+   * no time, in either tab (Antoine, 28 November 2026).
    */
-  it("the first tab's real time left goes into the kept run, and the second tab follows", async () => {
+  it('a run ended from another tab is kept as ended there, in both tabs', async () => {
     const store = sharedStore();
     const { lock } = fakeLocks();
     const a = openTab(store, { lock: lock() });
@@ -453,22 +454,34 @@ describe('two tabs, with the browser lock', () => {
     await settle();
     tick(10_000);
     find(a, 'sea');
-    // Forty seconds more with no find: the save still says 1:20.
     tick(40_000);
     anotherTabSaved();
     act(() => b.current.end());
-    expect(b.current.record?.leftMs).toBe(80_000);
+    expect(b.current.record?.endedElsewhere).toBe(true);
+    expect(b.current.state.message?.body).toEqual({
+      kind: 'plain',
+      text: 'Ended early.',
+    });
 
     anotherTabSaved();
     expect(a.current.phase).toBe('over');
-    expect(a.current.record?.leftMs).toBe(40_000);
-    expect(new GameStorage(store).loadRun(DAY, 'serenade')?.leftMs).toBe(
-      40_000,
-    );
+    expect(a.current.record?.endedElsewhere).toBe(true);
+    expect(a.current.state.message?.body).toEqual({
+      kind: 'plain',
+      text: 'Ended early.',
+    });
+  });
 
-    anotherTabSaved();
-    expect(b.current.record?.leftMs).toBe(40_000);
-    expect(b.current.record?.words).toEqual(['sea']);
+  it('a run ended with End in its own tab still says its time left', () => {
+    const tab = openTab(sharedStore());
+    act(() => tab.current.start());
+    tick(30_000);
+    act(() => tab.current.end());
+    expect(tab.current.record?.endedElsewhere).not.toBe(true);
+    expect(tab.current.state.message?.body).toEqual({
+      kind: 'plain',
+      text: 'Ended with 1:00 left.',
+    });
   });
 
   it('the first tab, hearing it, shows the result and lets the lock go', async () => {

@@ -457,6 +457,18 @@ describe('a run waiting', () => {
     expect(basketWords()).toEqual(expect.arrayContaining(['sea', 'near']));
   });
 
+  it("the run's result, ended there, says it ended early, with no time", () => {
+    goingElsewhere();
+    fireEvent.click(play());
+    fireEvent.click(screen.getByRole('button', { name: 'End' }));
+    fireEvent.click(chip()!);
+    const result = screen.getByRole('dialog');
+    expect(
+      within(result).getByRole('heading', { name: 'Ended early' }),
+    ).toBeInTheDocument();
+    expect(result).not.toHaveTextContent(/left/);
+  });
+
   it('Keep playing there opens the run here, saying another tab has it, with no letters', () => {
     const save = goingElsewhere();
     fireEvent.click(play());
