@@ -29,10 +29,10 @@ import type { Theme } from './useTheme.ts';
  * - The toolbar is `main`'s height in every state the run puts it in, so its
  *   button never pushes Settings onto a row of its own. A browser's first day
  *   stands in for `main`: no start and no button.
- * - The start's blank tiles and its controls sit under the well exactly where
- *   the board's do after Play, with the same gap under the tiles. On a
- *   computer in cute dark, the start's tiles sat right on top of the controls
- *   (Antoine, on #220's preview).
+ * - The start's blank tiles sit under the well exactly where the board's do
+ *   after Play, and nothing is under them: the controls come with Play. On a
+ *   computer in cute dark the start's tiles sat on its controls, and then the
+ *   controls did nothing there (Antoine, on #220's preview).
  */
 const WORDS = ['serenade', 'sea', 'near', 'dean', 'ease'];
 
@@ -238,18 +238,15 @@ describe("the toolbar, main's height in every state", () => {
 /** A tenth of a pixel: finer than any two engines agree on, coarser than any gap. */
 const tenth = (n: number) => Math.round(n * 10) / 10;
 
-/** Where the tiles and the controls sit, in pixels down from the well's bottom. */
+/** Where the tiles sit, in pixels down from the well's bottom. */
 function rack() {
   const box = (sel: string) =>
     document.querySelector(`.board ${sel}`)!.getBoundingClientRect();
   const well = box('.stick');
   const tiles = box('.case');
-  const controls = box('.controls');
   return {
     gapAboveTiles: tenth(tiles.top - well.bottom),
     tiles: tenth(tiles.height),
-    gapUnderTiles: tenth(controls.top - tiles.bottom),
-    controls: tenth(controls.height),
   };
 }
 
@@ -266,7 +263,7 @@ async function settled(): Promise<void> {
   );
 }
 
-describe("the start's tiles and controls, where the board's are", () => {
+describe("the start's tiles, where the board's are, with nothing under them", () => {
   const looks = [
     { look: 'cute light', theme: 'cute', dark: false },
     { look: 'cute dark', theme: 'cute', dark: true },
@@ -290,6 +287,12 @@ describe("the start's tiles and controls, where the board's are", () => {
           );
           await settled();
           const start = rack();
+          // Nothing under the blank tiles: the column ends with them.
+          const play = document.querySelector('.board .play')!;
+          expect(document.querySelector('.board .controls')).toBeNull();
+          expect(
+            play.lastElementChild!.contains(play.querySelector('.case')),
+          ).toBe(true);
           document.querySelector<HTMLButtonElement>('.start__play')!.click();
           await settled();
           expect(document.querySelector('.start')).toBeNull();
@@ -297,8 +300,9 @@ describe("the start's tiles and controls, where the board's are", () => {
           console.log(
             `rack ${w} ${look} ${size ?? 'default'}: start ${JSON.stringify(start)}, board ${JSON.stringify(board)}`,
           );
-          // The board has a gap under its tiles, so two zeros can't agree.
-          expect(board.gapUnderTiles).toBeGreaterThan(0);
+          // The board's gap, so two zeros can't agree.
+          expect(board.gapAboveTiles).toBeGreaterThan(0);
           expect(start).toEqual(board);
+          expect(document.querySelector('.board .controls')).not.toBeNull();
         });
 });
