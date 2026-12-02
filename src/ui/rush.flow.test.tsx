@@ -111,17 +111,14 @@ describe('the way in', () => {
     expect(rushButton()).toBeNull();
   });
 
-  it('is on the start from the second day, then in the toolbar after Play, until the first word', () => {
+  it('is on the start from the second day, and gone once Play shows the letters', () => {
     renderGame();
     expect(rushButton()).toHaveAccessibleName(
       'Peach rush, 1 minute 30 seconds on the clock',
     );
     expect(document.querySelector('.runchip')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
-    expect(document.querySelector('.runchip')).toHaveAccessibleName(
-      'Peach rush, 1 minute 30 seconds on the clock',
-    );
-    type('sea');
+    expect(document.querySelector('.runchip')).toBeNull();
     expect(rushButton()).toBeNull();
   });
 
@@ -242,7 +239,7 @@ describe('the run', () => {
     expect(within(basket()).getByText('sea')).toBeInTheDocument();
     expect(within(basket()).getAllByText('dean').length).toBeGreaterThan(0);
     expect(rushButton()).toHaveAccessibleName(
-      /^Peach rush, 2 words, \d+ points$/,
+      /^Peach rush, 2 words, \d+ points, streak, 1 day$/,
     );
     fireEvent.click(rushButton()!);
     expect(result()).not.toBeNull();
@@ -326,6 +323,30 @@ describe("time's up, and the peach of a word's card", () => {
     for (let t = 0; t < 2_000; t += 250) act(() => vi.advanceTimersByTime(250));
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
     expect(screen.getByRole('timer').textContent).not.toBe(before);
+  });
+
+  it('says nothing old when the result is opened again from the toolbar', () => {
+    // Found in TalkBack (26 November): the run's view mounts again, and its
+    // two live regions came back holding the last find and Time's up, which
+    // Chrome then read out a second time.
+    renderGame();
+    fireEvent.click(rushButton()!);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    type('sea');
+    runOut();
+    // The run's two regions, the finds' and the time's, right after its view.
+    const runRegions = () => {
+      const first = document.querySelector('.board--run')!.nextElementSibling!;
+      return [first.textContent, first.nextElementSibling!.textContent];
+    };
+    expect(runRegions()).toEqual([
+      expect.stringMatching(/^sea, \d+ points?\.$/),
+      expect.stringMatching(/^Time's up\./),
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'On to the basket' }));
+    fireEvent.click(rushButton()!);
+    expect(result()).not.toBeNull();
+    expect(runRegions()).toEqual(['', '']);
   });
 
   it('opens the result as the clock runs out', () => {

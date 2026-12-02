@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   GameStorage,
+  STORAGE_KEY,
   type KeyValueStore,
   type RunInFlight,
   type RunRecord,
@@ -461,5 +462,25 @@ describe('GameStorage, Peach rush', () => {
     storage.saveDayProgress(10, 'serenade', ['sea']);
     expect(storage.allRuns()).toEqual({});
     expect(storage.loadRunInFlight()).toBeNull();
+  });
+
+  it('keeps the day Play showed the letters, for that day alone, inside the one key', () => {
+    const store = fakeStore();
+    expect(new GameStorage(store).lettersShown(10)).toBe(false);
+    new GameStorage(store).markLettersShown(10);
+    const reloaded = new GameStorage(store);
+    expect(reloaded.lettersShown(10)).toBe(true);
+    expect(reloaded.lettersShown(11)).toBe(false);
+    expect(reloaded.lettersShown(9)).toBe(false);
+    expect(JSON.parse(store.getItem(STORAGE_KEY)!).lettersShownOn).toBe(10);
+  });
+
+  it('keeps the days and the runs when the mark is saved', () => {
+    const storage = new GameStorage(fakeStore());
+    storage.saveDayProgress(10, 'serenade', ['sea']);
+    storage.saveRun(9, run());
+    storage.markLettersShown(10);
+    expect(storage.loadDayProgress(10, 'serenade')).toEqual(['sea']);
+    expect(storage.loadRun(9, 'serenade')).toEqual(run());
   });
 });

@@ -7,7 +7,11 @@ import {
 } from '@/data/listSource.ts';
 import type { GameData } from '@/data/gameData.ts';
 import { NullAudioEngine } from '@/audio/AudioEngine.ts';
-import { GameStorage, type KeyValueStore } from '@/persistence/storage.ts';
+import {
+  GameStorage,
+  STORAGE_KEY,
+  type KeyValueStore,
+} from '@/persistence/storage.ts';
 import { dayIndex, STORAGE_EPOCH } from '@/engine/index.ts';
 import { useDefinitions } from './useDefinitions.ts';
 import { createFlags, type Flags } from '@/flags/flags.ts';
@@ -126,10 +130,10 @@ describe('the start', () => {
     expect(chip()).toBeNull();
   });
 
-  it('says what the run is, in its line', () => {
+  it('says what the run is, and that the letters end it, in its line', () => {
     renderGame();
     expect(start()).toHaveTextContent(
-      'One run a day against the clock, before your first word in the basket. Every word you find goes into your basket.',
+      'One run a day against the clock, before you see the letters. Every word you find goes into your basket.',
     );
   });
 
@@ -141,7 +145,7 @@ describe('the start', () => {
     expect(well()).toHaveTextContent('Letters show when you choose.');
   });
 
-  it('shows the letters on Play, with the focus on them, and the run in the toolbar', async () => {
+  it('shows the letters on Play, with the focus on them, and no run in the toolbar', async () => {
     renderGame();
     fireEvent.click(play());
     await act(async () => {
@@ -150,9 +154,7 @@ describe('the start', () => {
     expect(start()).toBeNull();
     expect(tileLetters()).toHaveLength(8);
     expect(screen.getByRole('group', { name: 'Letter tiles' })).toHaveFocus();
-    expect(chip()).toHaveAccessibleName(
-      'Peach rush, 1 minute 30 seconds on the clock',
-    );
+    expect(chip()).toBeNull();
     type('sea');
     expect(basketWords()).toContain('sea');
   });
@@ -172,6 +174,131 @@ describe('the start', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Back to the board' }));
     expect(start()).not.toBeNull();
+  });
+});
+
+/*
+ * Only Play shows today's letters, and Play ends today's run (Antoine, 28
+ * November): a reload, another tab, or Offer Peach rush turned on later the
+ * same day offers no run on letters already seen.
+ */
+describe("Play ends the day's run", () => {
+  it('a reload after Play, with no find, opens the letters: no start, no button', () => {
+    const save = secondDay();
+    const first = renderGame(save);
+    fireEvent.click(play());
+    first.unmount();
+    renderGame(save);
+    expect(start()).toBeNull();
+    expect(chip()).toBeNull();
+    expect(tileLetters()).toHaveLength(8);
+  });
+
+  it('letters opened with Offer Peach rush off are seen, so turning it on offers nothing that day', () => {
+    const save = secondDay();
+    localStorage.setItem(RUSH_OFFER_KEY, 'off');
+    const first = renderGame(save);
+    expect(tileLetters()).toHaveLength(8);
+    first.unmount();
+    localStorage.removeItem(RUSH_OFFER_KEY);
+    renderGame(save);
+    expect(start()).toBeNull();
+    expect(chip()).toBeNull();
+  });
+
+  it("another tab's Play takes the start away here, for the letters", () => {
+    const save = secondDay();
+    renderGame(save);
+    expect(start()).not.toBeNull();
+    new GameStorage(save).markLettersShown(today());
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY }));
+    });
+    expect(start()).toBeNull();
+    expect(tileLetters()).toHaveLength(8);
+    expect(chip()).toBeNull();
+  });
+
+  it("a run's Start doesn't start once another tab's Play has shown the letters", () => {
+    const save = secondDay();
+    renderGame(save);
+    fireEvent.click(
+      within(start()!).getByRole('button', { name: /^Peach rush/ }),
+    );
+    // The other tab's Play, before this tab has heard of it.
+    new GameStorage(save).markLettersShown(today());
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(new GameStorage(save).loadRunInFlight()).toBeNull();
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY }));
+    });
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
+    expect(tileLetters()).toHaveLength(8);
+  });
+});
+
+/** A run kept on each of these days before today, `back` days ago. */
+function runsOn(save: KeyValueStore, ...back: number[]) {
+  const storage = new GameStorage(save);
+  for (const n of back)
+    storage.saveRun(today() - n, {
+      sourceWord: 'serenade',
+      words: ['sea', 'near'],
+      points: 3,
+      peach: false,
+      best: { word: 'near', points: 2 },
+      endedEarly: false,
+      leftMs: 0,
+      clockMs: 90_000,
+      peachCardOwed: false,
+    });
+}
+
+/*
+ * Peach rush's streak (Antoine, 28 November 2026): the flame and the count
+ * after the button's own words, and on the run's result, from 1.
+ */
+describe("the run's streak", () => {
+  it("is on the start's Peach rush, from yesterday's run", () => {
+    const save = secondDay();
+    runsOn(save, 1, 2);
+    renderGame(save);
+    const rush = within(start()!).getByRole('button', { name: /^Peach rush/ });
+    expect(rush).toHaveAccessibleName(
+      'Peach rush, 1 minute 30 seconds on the clock, streak, 2 days',
+    );
+    expect(rush).toHaveTextContent(/2$/);
+  });
+
+  it('says nothing with no run yesterday', () => {
+    const save = secondDay();
+    runsOn(save, 2);
+    renderGame(save);
+    expect(
+      within(start()!).getByRole('button', { name: /^Peach rush/ }),
+    ).toHaveAccessibleName('Peach rush, 1 minute 30 seconds on the clock');
+  });
+
+  it("is on the toolbar's button and the result once today's run is played", () => {
+    const save = secondDay();
+    runsOn(save, 0, 1, 2);
+    renderGame(save);
+    expect(chip()).toHaveAccessibleName(
+      'Peach rush, 2 words, 3 points, streak, 3 days',
+    );
+    fireEvent.click(chip()!);
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      'Peach rush streak, 3 days',
+    );
+  });
+
+  it('is "1 day" from the first run', () => {
+    const save = secondDay();
+    runsOn(save, 0);
+    renderGame(save);
+    expect(chip()).toHaveAccessibleName(
+      'Peach rush, 2 words, 3 points, streak, 1 day',
+    );
   });
 });
 
@@ -282,10 +409,13 @@ describe('a run waiting', () => {
     expect(start()).toBeNull();
     expect(tileLetters()).toHaveLength(8);
     expect(basketWords()).toEqual(expect.arrayContaining(['sea', 'near']));
-    expect(chip()).toHaveAccessibleName(/^Peach rush, 2 words, \d+ points$/);
+    expect(chip()).toHaveAccessibleName(
+      /^Peach rush, 2 words, \d+ points, streak, 1 day$/,
+    );
   });
 
-  it('says another tab has it, and Play goes straight to the board', () => {
+  /** The start in this tab while the run goes in another. */
+  function goingElsewhere() {
     const save = secondDay();
     runWaiting(save, 'running');
     renderGame(save);
@@ -294,13 +424,64 @@ describe('a run waiting', () => {
         new StorageEvent('storage', { key: 'eight-letters/v1' }),
       );
     });
+    return save;
+  }
+
+  it("says another tab has it, and Play asks End's question, saying so", () => {
+    goingElsewhere();
     expect(
       within(start()!).getByRole('button', {
         name: 'Peach rush, going in another tab',
       }),
     ).toHaveTextContent('In another tab');
     fireEvent.click(play());
+    const ask = screen.getByRole('alertdialog', { name: 'End the run?' });
+    expect(ask).toHaveAccessibleDescription(
+      'It’s going in another tab. It’s your one today.',
+    );
+    expect(
+      within(ask).getByRole('button', { name: 'Keep playing' }),
+    ).toHaveFocus();
+    expect(tileLetters()).toBe('');
+  });
+
+  it("End there ends the other tab's run, kept with its words, and shows the letters", () => {
+    const save = goingElsewhere();
+    fireEvent.click(play());
+    fireEvent.click(screen.getByRole('button', { name: 'End' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
+    const kept = new GameStorage(save).loadRun(today(), 'serenade');
+    expect(kept?.words).toEqual(['sea', 'near']);
+    expect(new GameStorage(save).loadRunInFlight()).toBeNull();
     expect(tileLetters()).toHaveLength(8);
+    expect(basketWords()).toEqual(expect.arrayContaining(['sea', 'near']));
+  });
+
+  it("the run's result, ended there, says it ended early, with no time", () => {
+    goingElsewhere();
+    fireEvent.click(play());
+    fireEvent.click(screen.getByRole('button', { name: 'End' }));
+    fireEvent.click(chip()!);
+    const result = screen.getByRole('dialog');
+    expect(
+      within(result).getByRole('heading', { name: 'Ended early' }),
+    ).toBeInTheDocument();
+    expect(result).not.toHaveTextContent(/left/);
+    // Nor the run's clock behind it, which shows the time the other tab saved.
+    expect(screen.queryByRole('timer')).toBeNull();
+    // Nor its time bar, whose fill is the same saved time.
+    expect(document.querySelector('.runhead__track')).toBeNull();
+  });
+
+  it('Keep playing there opens the run here, saying another tab has it, with no letters', () => {
+    const save = goingElsewhere();
+    fireEvent.click(play());
+    fireEvent.click(screen.getByRole('button', { name: 'Keep playing' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(
+      screen.getByText('This run is going in another tab.'),
+    ).toBeInTheDocument();
+    expect(tileLetters()).toBe('');
+    expect(new GameStorage(save).lettersShown(today())).toBe(false);
   });
 });

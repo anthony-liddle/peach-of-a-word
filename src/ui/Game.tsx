@@ -46,6 +46,8 @@ import { SuggestAsk } from './components/SuggestAsk.tsx';
 import { rushByDefault } from '@/rush/shown.ts';
 import { useRush } from '@/rush/useRush.ts';
 import { rushStanding } from '@/rush/offer.ts';
+import { useLettersShown } from '@/rush/useLettersShown.ts';
+import { runStreak } from '@/rush/runStreak.ts';
 import { owedOldPeach } from '@/rush/settle.ts';
 import { debugRunKind } from '@/rush/debug.ts';
 import { useLongerClock } from './useLongerClock.ts';
@@ -138,10 +140,31 @@ export function Game({
   const [asking, setAsking] = useState<'run' | 'play' | null>(() =>
     rush && debugRunKind() === 'ask' ? 'run' : null,
   );
-  // Play chosen on this page: the start steps aside until a reload, and the
-  // run stays a tap away in the toolbar until the basket's first find.
+  // Play chosen on this page: the start steps aside. Over a run going in
+  // another tab, the letters show and the run goes on there.
   const [chosen, setChosen] = useState(false);
   const [offerOn] = useRushOffer();
+  // Today's letters seen, here or in another tab: the run is no longer
+  // offered (Antoine, 28 November 2026).
+  const [lettersShown, markLettersShown] = useLettersShown(
+    storage,
+    game.daily.dayIndex ?? 0,
+  );
+  // Peach rush's streak, from the runs the save keeps (Antoine, 28 November
+  // 2026). The days before today don't change while the page is open; today's
+  // run joins them once it's kept, here or in another tab.
+  const todayIndex = game.daily.dayIndex ?? 0;
+  const daysBefore = useMemo(
+    () =>
+      Object.keys(storage.allRuns())
+        .map(Number)
+        .filter((d) => d !== todayIndex),
+    [storage, todayIndex],
+  );
+  const rushStreak = runStreak(
+    run.record ? [...daysBefore, todayIndex] : daysBefore,
+    todayIndex,
+  );
   // The peach of a word's card over the result: opened by itself, or from
   // the result's word, which gets the focus back.
   const [runPeach, setRunPeach] = useState<HTMLElement | 'auto' | null>(null);
@@ -157,6 +180,7 @@ export function Game({
         openedBefore: storage.openedBefore(game.daily.dayIndex ?? 0),
         canSave: storage.persistent,
         offerOn,
+        lettersShown,
       })
     : null;
   // The start, in the board: the daily, while the run is offered or a run
@@ -167,6 +191,21 @@ export function Game({
     offerOn &&
     !chosen &&
     (standing === 'offered' || standing === 'waiting');
+
+  // Today's letters on screen are seen: by Play, and on any load that opens
+  // the board with them, a browser's first day, Offer Peach rush off or a
+  // basket with a word. Marked, so no reload, no other tab and no Offer
+  // turned on later today offers the run on them.
+  const lettersOnScreen =
+    view === 'board' && game.state.mode === 'daily' && !startUp;
+  useEffect(() => {
+    if (lettersOnScreen && !lettersShown) markLettersShown();
+  }, [lettersOnScreen, lettersShown, markLettersShown]);
+  // Another tab's Play showed the letters while this tab's run sat before
+  // Start: the run is gone, so back to the board, which shows them.
+  useEffect(() => {
+    if (view === 'run' && standing === null) setView('board');
+  }, [view, standing]);
 
   // The "How the words work" explainer. Its open flag is lifted here so the
   // global key handler can stand down while it is up (the same precedent as the
@@ -437,21 +476,26 @@ export function Game({
     setTimeout(() => tilesRef.current?.focus({ preventScroll: true }), 0);
   }, [game]);
   // Play on the start: the letters, and the focus on them, where typing
-  // goes. Over a run paused here, End's question first, so Play never ends
-  // the day's one run unasked; over a run going in another tab there's
-  // nothing here to end.
+  // goes. Over a run waiting, here or going in another tab, End's question
+  // first.
   const focusBoardTiles = useCallback(
     () => setTimeout(() => tilesRef.current?.focus({ preventScroll: true }), 0),
     [],
   );
   const onPlay = useCallback(() => {
-    if (runPhase === 'paused') {
+    // A run waiting here, or going in another tab: End's question first, so
+    // Play never ends the day's one run unasked, and another tab's paused
+    // run can't be studied here (Antoine, 28 November 2026, question 14).
+    if (runPhase === 'paused' || runPhase === 'elsewhere') {
       setAsking('play');
       return;
     }
+    // The letters, and the mark at the tap, so the toolbar never shows a
+    // run offered for the moment before it's saved.
+    markLettersShown();
     setChosen(true);
     focusBoardTiles();
-  }, [runPhase, focusBoardTiles]);
+  }, [runPhase, focusBoardTiles, markLettersShown]);
   const { cardShown: runCardShown } = run;
   const runFoundPeach = run.slice.found.includes(run.slice.puzzle.sourceWord);
   const endAsked = useCallback(() => {
@@ -600,13 +644,16 @@ export function Game({
             onOpenFlags={openYourFlagsFromSettings}
             rush={rush}
             chip={
-              standing && state.mode === 'daily' && !startUp ? (
+              standing &&
+              standing !== 'offered' &&
+              state.mode === 'daily' &&
+              !startUp ? (
                 <RunChip
                   standing={standing}
                   elsewhere={runPhase === 'elsewhere'}
                   record={run.record}
                   leftMs={run.leftMs}
-                  clockMs={run.clockMs}
+                  streak={rushStreak}
                   onOpen={openRun}
                 />
               ) : null
@@ -646,6 +693,7 @@ export function Game({
                   phase={runPhase}
                   leftMs={run.leftMs}
                   clockMs={run.clockMs}
+                  streak={rushStreak}
                   onPlay={onPlay}
                   onRush={() => setView('run')}
                 />
@@ -661,9 +709,11 @@ export function Game({
               {startUp ? (
                 <>
                   <ComposingStick game={waitingBoard} />
+                  {/* The tiles, blank and out of reach, where the board's
+                      sit, and no controls under them: on the start they'd
+                      do nothing (Antoine, 1 December). They come with Play. */}
                   <div inert>
                     <TypeCase game={waitingBoard} />
-                    <Controls game={waitingBoard} />
                   </div>
                 </>
               ) : (
@@ -708,13 +758,20 @@ export function Game({
           />
         )}
 
-        {asking && <EndAsk onEnd={endAsked} onKeep={keepAsked} />}
+        {asking && (
+          <EndAsk
+            elsewhere={asking === 'play' && runPhase === 'elsewhere'}
+            onEnd={endAsked}
+            onKeep={keepAsked}
+          />
+        )}
 
         {view === 'run' && runEndOpen && run.record && (
           <RunEndCard
             record={run.record}
             slice={run.slice}
             date={new Date()}
+            streak={rushStreak}
             onBasket={toBasket}
             onOpenWord={(w, t) => onWordTap(w, t, true)}
           />

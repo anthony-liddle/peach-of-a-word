@@ -2567,11 +2567,15 @@ footer.colophon a {
   margin-left: -0.5rem;
   border: 0;
   background: transparent;
-  color: var(--ink);
-  font-size: 2rem;
-  line-height: 1;
+  color: var(--accent-deep);
   display: grid;
   place-content: center;
+}
+/* The app's chevron.backward at its semibold weight, in the accent, where a
+   thin "‹" in the ink was hard to see (Antoine, 1 December). */
+.runhead__chevron {
+  width: 0.8rem;
+  height: 1.3rem;
 }
 .runhead__name {
   flex: 1 1 auto;
@@ -2625,21 +2629,34 @@ footer.colophon a {
   background: var(--error);
 }
 
-/* The rack, covered by Start or Resume while its letters are hidden. */
-.runrack {
-  position: relative;
-}
-.runrack__cover {
-  position: absolute;
-  inset: 0;
+/* Where the controls go, as the app has it: Start or Resume while the tiles
+   are blank, then the controls, stacked in one cell, so the cell is as tall as
+   the taller and nothing moves when they swap. Under the tiles by the board's
+   gap, 1.15rem, where the run's own 0.45rem left the tiles' foot on them. */
+.runcontrols {
   display: grid;
-  place-items: center;
+  margin-top: calc(1.15rem - 0.45rem);
 }
-.runrack__start {
+.runcontrols > * {
+  grid-area: 1 / 1;
+}
+/* Keeping its room, unseen: the way back once the clock runs, End before it
+   starts, Start after, and the controls while the tiles are blank. */
+.board--run .held {
+  visibility: hidden;
+}
+/* Short screens at the largest text keep the run's tight gap: on the SE,
+   letterpress has 4px to spare there. */
+@media (max-height: 37.5em) {
+  :root[data-text-size='largest'] .runcontrols {
+    margin-top: 0;
+  }
+}
+.runcontrols__start {
+  align-self: start;
+  width: 100%;
   min-height: 52px;
-  min-width: 9rem;
   font-size: 1rem;
-  flex: 0 0 auto;
 }
 .runfound .found__words {
   margin-top: 0;
@@ -2879,4 +2896,31 @@ footer.colophon a {
   color: var(--ink-soft);
   font-size: 0.875rem;
   line-height: 1.45;
+}
+
+/* Peach rush's streak, a flame and its count, beside a Peach rush button and
+   on the run's result (Antoine, 28 November 2026). Crown ink, as the
+   basket's streak. */
+.rushstreak {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  color: var(--crown-deep);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.rushstreak__flame,
+.runend__flame {
+  flex: none;
+  color: var(--crown);
+}
+.runend__streak {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  margin: -0.4rem 0 1rem;
+  color: var(--crown-deep);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }

@@ -48,6 +48,12 @@ interface PersistedState {
    * second tab sees the run the first one started and never starts another.
    */
   runInFlight?: RunInFlight | null;
+  /**
+   * The day today's letters were last shown, one day, the latest, since only
+   * today's is asked. Inside this key, as the runs are, so it adds no key to
+   * the browser, and a save from before it reads as none shown.
+   */
+  lettersShownOn?: number | null;
 }
 
 /** A day's one Peach rush, once it has ended. */
@@ -62,6 +68,12 @@ export interface RunRecord {
   endedEarly: boolean;
   /** Milliseconds left when it ended: 0 when the clock ran out. */
   leftMs: number;
+  /**
+   * Ended from End's question in another tab while this run went in one
+   * tab. That tab knew only the time saved at Start or the last find, so the
+   * result says no time. Absent on every other run.
+   */
+  endedElsewhere?: boolean;
   /** The run's own length, read at Start: 1:30, or Longer clock's 3:00. */
   clockMs: number;
   /**
@@ -407,6 +419,23 @@ export class GameStorage {
     return out;
   }
 
+  /**
+   * Mark a day's letters shown (Antoine, 28 November 2026): saved whenever
+   * today's letters are on screen, so no reload, no other tab and no Offer
+   * Peach rush turned on later that day offers the run on letters seen.
+   */
+  markLettersShown(dayIndex: number): void {
+    const state = this.read();
+    if (state.lettersShownOn === dayIndex) return;
+    state.lettersShownOn = dayIndex;
+    this.write(state);
+  }
+
+  /** Whether this day's letters have been shown. */
+  lettersShown(dayIndex: number): boolean {
+    return this.read().lettersShownOn === dayIndex;
+  }
+
   /** The run in flight, or null when there is none or it can't be read. */
   loadRunInFlight(): RunInFlight | null {
     const f: unknown = this.read().runInFlight;
@@ -463,6 +492,7 @@ function readRun(entry: unknown): RunRecord | null {
         ? { word: best.word, points: best.points }
         : null,
     endedEarly: r.endedEarly === true,
+    ...(r.endedElsewhere === true ? { endedElsewhere: true } : {}),
     leftMs: r.leftMs,
     clockMs: r.clockMs,
     peachCardOwed: r.peachCardOwed === true,

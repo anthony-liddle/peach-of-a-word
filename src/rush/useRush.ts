@@ -18,7 +18,7 @@ import {
   startedLine,
   timeLeft,
 } from './clock.ts';
-import { recordOf, TIMES_UP, timesUpLine } from './record.ts';
+import { ENDED_ELSEWHERE, recordOf, TIMES_UP, timesUpLine } from './record.ts';
 import { browserLock, type RushLock } from './lock.ts';
 import { runSlice, stepRun } from './play.ts';
 import { debugCore } from './debug.ts';
@@ -229,7 +229,7 @@ export function useRush({
   );
 
   const finish = useCallback(
-    (early: boolean, left: number) => {
+    (early: boolean, left: number, elsewhere = false) => {
       letGo();
       const done: Core = {
         ...coreRef.current,
@@ -240,13 +240,18 @@ export function useRush({
         slice: { ...coreRef.current.slice, composing: [] },
       };
       commit(done);
-      const kept = recordOf({
-        puzzle,
-        found: done.slice.found,
-        endedEarly: early,
-        leftMs: left,
-        clockMs: done.clockMs,
-      });
+      const kept: RunRecord = {
+        ...recordOf({
+          puzzle,
+          found: done.slice.found,
+          endedEarly: early,
+          leftMs: left,
+          clockMs: done.clockMs,
+        }),
+        // Ended from another tab, which knew only the time saved at Start or
+        // the last find: its result says no time.
+        ...(elsewhere ? { endedElsewhere: true } : {}),
+      };
       if (storage.saveRun(dayIndex, kept)) {
         setRecord(kept);
         onCarry(kept.words);
@@ -342,6 +347,9 @@ export function useRush({
       if (c.phase === 'over' || c.frozen) return;
       const kept = storage.loadRun(dayIndex, puzzle.sourceWord);
       if (kept) {
+        // Kept by another tab, ended there or by End's question there: the
+        // result, and the lock this tab held while its clock ran goes too.
+        letGo();
         setRecord(kept);
         commit(fromRecord(kept));
         return;
@@ -361,6 +369,7 @@ export function useRush({
     fromRecord,
     todayFlight,
     fromFlight,
+    letGo,
   ]);
 
   // While another tab has the run, watch its lock. Free now, or freed later
@@ -391,6 +400,9 @@ export function useRush({
     const c = coreRef.current;
     if ((c.phase !== 'ready' && c.phase !== 'paused') || starting.current)
       return;
+    // Another tab's Play has shown today's letters, and this tab hasn't
+    // heard yet: a run not started isn't offered any more.
+    if (c.phase === 'ready' && storage.lettersShown(dayIndex)) return;
     // The save first: another tab may have kept a run, or have this one.
     const kept = storage.loadRun(dayIndex, puzzle.sourceWord);
     if (kept) {
@@ -461,13 +473,24 @@ export function useRush({
 
   const end = useCallback(() => {
     const c = coreRef.current;
+    if (c.phase === 'elsewhere') {
+      // Ended from End's question here while another tab has the run going
+      // (Antoine, 28 November 2026): the run as that tab last saved it,
+      // which is every word it found, since each find is saved. That tab
+      // hears the kept run and shows its result.
+      const f = todayFlight();
+      if (!f) return;
+      commit(fromFlight(f, 'paused'));
+      finish(true, f.leftMs, true);
+      return;
+    }
     if (c.phase !== 'running' && c.phase !== 'paused') return;
     const left =
       c.phase === 'running' && c.endsAt !== null
         ? timeLeft(c.endsAt, performance.now())
         : c.leftMs;
     finish(true, left);
-  }, [finish]);
+  }, [finish, todayFlight, fromFlight]);
 
   const act = useCallback((action: Action) => {
     const c = coreRef.current;
@@ -524,11 +547,13 @@ export function useRush({
     if (core.phase === 'over')
       return plain(
         core.endedEarly
-          ? `Ended with ${clockText(core.leftMs)} left.`
+          ? record?.endedElsewhere
+            ? `${ENDED_ELSEWHERE}.`
+            : `Ended with ${clockText(core.leftMs)} left.`
           : `${TIMES_UP}.`,
       );
     return core.slice.message;
-  }, [core]);
+  }, [core, record]);
 
   const cardShown = useCallback(() => {
     setRecord((r) => {

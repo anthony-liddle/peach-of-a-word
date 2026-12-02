@@ -20,10 +20,12 @@ interface Props {
  * pasted onto letterpress. This takes `currentColor`, so it is amber in one
  * theme and peach in the other by inheriting, and it scales with the type.
  */
-function Flame() {
+export function Flame({
+  className = 'tier__flame',
+}: { className?: string } = {}) {
   return (
     <svg
-      className="tier__flame"
+      className={className}
       viewBox="0 0 12 16"
       width="0.75em"
       height="1em"

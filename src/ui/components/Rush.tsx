@@ -4,8 +4,9 @@ import { APP_DISPLAY_NAME } from '@/displayName.ts';
 import type { RunRecord } from '@/persistence/storage.ts';
 import type { RushApi } from '@/rush/useRush.ts';
 import type { RushStanding } from '@/rush/offer.ts';
+import { Flame } from './TierMeter.tsx';
 import { clockSpoken, clockText } from '@/rush/clock.ts';
-import { runTally, TIMES_UP } from '@/rush/record.ts';
+import { ENDED_ELSEWHERE, runTally, TIMES_UP } from '@/rush/record.ts';
 import { runShareText } from '@/rush/share.ts';
 import { useAnnouncedText, type Slice } from '../useGame.ts';
 import { useGlobalKeys } from '../useGlobalKeys.ts';
@@ -24,6 +25,12 @@ import { Mark } from './Mark.tsx';
  * the way back before Start and while paused, the name, the clock, and End
  * once it has started. Then the bar, then the tally.
  */
+/**
+ * Something keeping its room unseen: `.held` hides it and keeps its size, and
+ * these keep it from a pointer, a key and a screen reader.
+ */
+const HELD = { inert: true, 'aria-hidden': true } as const;
+
 export function RunView({
   run,
   keysOff,
@@ -45,8 +52,26 @@ export function RunView({
   // only while the clock runs.
   useGlobalKeys(run, keysOff || run.phase !== 'running', tilesRef);
   const spokenFind = useAnnouncedText(run.slice.announcement, 'run', theme);
+  // The view mounts again each time the run is opened, as its result is from
+  // the toolbar. Its two live regions say only what changes after that, so a
+  // screen reader isn't read the run's last find and its Time's up a second
+  // time (found with TalkBack, 26 November). Each region speaks again from
+  // its first change.
+  const [findAtMount, setFindAtMount] = useState<number | null>(
+    run.slice.announcement.seq,
+  );
+  if (findAtMount !== null && run.slice.announcement.seq !== findAtMount)
+    setFindAtMount(null);
+  const [timeAtMount, setTimeAtMount] = useState<string | null>(run.timeSpoken);
+  if (timeAtMount !== null && run.timeSpoken !== timeAtMount)
+    setTimeAtMount(null);
+  const findSaid = findAtMount === null ? spokenFind.text : '';
+  const timeSaid = timeAtMount === null ? run.timeSpoken : '';
   const { slice, phase, leftMs, clockMs } = run;
   const last = phase === 'running' && leftMs <= 10_000;
+  // Ended from another tab, the time here is only what that tab last saved,
+  // so the clock and its bar go, as the result says no time.
+  const noClock = phase === 'over' && run.record?.endedElsewhere === true;
   const words = [...slice.found].reverse();
   const covered =
     phase === 'ready' || phase === 'paused' || phase === 'elsewhere';
@@ -68,47 +93,76 @@ export function RunView({
         <div className="play">
           <section className="runhead" aria-label={name}>
             <div className="runhead__row">
-              {phase === 'ready' || phase === 'paused' ? (
+              {phase === 'ready' ||
+              phase === 'paused' ||
+              phase === 'running' ? (
                 <button
                   type="button"
-                  className="runhead__back"
+                  className={
+                    phase === 'running' ? 'runhead__back held' : 'runhead__back'
+                  }
+                  {...(phase === 'running' && HELD)}
                   aria-label="Back to the board"
                   title="Back to the board"
                   onClick={onBack}
                 >
-                  <span aria-hidden="true">‹</span>
+                  <svg
+                    className="runhead__chevron"
+                    viewBox="0 0 12 20"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M9.5 2.5 2.5 10l7 7.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 </button>
               ) : null}
               <p className="runhead__name">{name}</p>
-              <div
-                role="timer"
-                aria-label={`Time left, ${clockSpoken(leftMs)}`}
-                className={
-                  last
-                    ? 'runhead__clock runhead__clock--last'
-                    : 'runhead__clock'
-                }
-              >
-                {clockText(leftMs)}
-              </div>
-              {phase === 'running' || phase === 'paused' ? (
+              {noClock ? null : (
+                <div
+                  role="timer"
+                  aria-label={`Time left, ${clockSpoken(leftMs)}`}
+                  className={
+                    last
+                      ? 'runhead__clock runhead__clock--last'
+                      : 'runhead__clock'
+                  }
+                >
+                  {clockText(leftMs)}
+                </div>
+              )}
+              {phase === 'running' ||
+              phase === 'paused' ||
+              phase === 'ready' ? (
                 <button
                   type="button"
-                  className="btn btn--header runhead__end"
+                  className={
+                    phase === 'ready'
+                      ? 'btn btn--header runhead__end held'
+                      : 'btn btn--header runhead__end'
+                  }
+                  {...(phase === 'ready' && HELD)}
                   onClick={onAskEnd}
                 >
                   End
                 </button>
               ) : null}
             </div>
-            <div className="runhead__track" aria-hidden="true">
-              <span
-                className={
-                  last ? 'runhead__fill runhead__fill--last' : 'runhead__fill'
-                }
-                style={{ width: `${(leftMs / clockMs) * 100}%` }}
-              />
-            </div>
+            {noClock ? null : (
+              <div className="runhead__track" aria-hidden="true">
+                <span
+                  className={
+                    last ? 'runhead__fill runhead__fill--last' : 'runhead__fill'
+                  }
+                  style={{ width: `${(leftMs / clockMs) * 100}%` }}
+                />
+              </div>
+            )}
             <p className="runhead__tally">
               <strong>{slice.totalScore}</strong>{' '}
               {slice.totalScore === 1 ? 'point' : 'points'} ·{' '}
@@ -119,27 +173,36 @@ export function RunView({
           {/* While the letters are hidden the tiles are blank and inert: no
             letter is in the page, for the eye, find-in-page or a screen
             reader. */}
-          <div className="runrack">
-            <div inert={covered}>
-              <TypeCase game={run} ref={tilesRef} />
-            </div>
-            {covered && (
-              <div className="runrack__cover">
-                {phase !== 'elsewhere' && (
-                  <button
-                    ref={startRef}
-                    type="button"
-                    className="btn btn--primary runrack__start"
-                    onClick={phase === 'ready' ? run.start : run.resume}
-                  >
-                    {phase === 'ready' ? 'Start' : 'Resume'}
-                  </button>
-                )}
-              </div>
-            )}
+          <div inert={covered}>
+            <TypeCase game={run} ref={tilesRef} />
           </div>
-          <div inert={phase !== 'running'}>
-            <Controls game={run} />
+          {/* Where the controls go, as the app has it: Start or Resume
+              while the tiles are blank, then the controls, in the one place,
+              each keeping its room while the other shows, so nothing on the
+              page moves when they swap (Antoine, 1 December). Behind the
+              result the controls stay, out of reach as the whole run is. */}
+          <div className="runcontrols">
+            <div
+              className={covered ? 'runcontrols__set held' : 'runcontrols__set'}
+              {...(covered ? HELD : { inert: phase !== 'running' })}
+            >
+              <Controls game={run} />
+            </div>
+            {phase !== 'elsewhere' && (
+              <button
+                ref={startRef}
+                type="button"
+                className={
+                  covered
+                    ? 'btn btn--primary runcontrols__start'
+                    : 'btn btn--primary runcontrols__start held'
+                }
+                {...(!covered && HELD)}
+                onClick={phase === 'ready' ? run.start : run.resume}
+              >
+                {phase === 'ready' ? 'Start' : 'Resume'}
+              </button>
+            )}
           </div>
         </div>
 
@@ -166,10 +229,10 @@ export function RunView({
         region of its own so neither speaks over the other's text. */}
       <div className="visually-hidden" role="status" aria-live="polite">
         {/* Each find its own node, so the same line twice is said twice. */}
-        <span key={spokenFind.key}>{spokenFind.text}</span>
+        <span key={spokenFind.key}>{findSaid}</span>
       </div>
       <div className="visually-hidden" aria-live="polite" aria-atomic="true">
-        {run.timeSpoken}
+        {timeSaid}
       </div>
     </>
   );
@@ -220,12 +283,15 @@ export function RunEndCard({
   record,
   slice,
   date,
+  streak = 0,
   onBasket,
   onOpenWord,
 }: {
   record: RunRecord;
   slice: Pick<Slice, 'puzzle'>;
   date: Date;
+  /** Peach rush's streak, this run in it. */
+  streak?: number;
   onBasket: () => void;
   onOpenWord: (word: string, trigger: HTMLElement) => void;
 }) {
@@ -248,7 +314,9 @@ export function RunEndCard({
   }, [onBasket]);
 
   const heading = record.endedEarly
-    ? `Ended with ${clockText(record.leftMs)} left`
+    ? record.endedElsewhere
+      ? ENDED_ELSEWHERE
+      : `Ended with ${clockText(record.leftMs)} left`
     : TIMES_UP;
   const words = [...record.words].reverse();
 
@@ -295,6 +363,13 @@ export function RunEndCard({
               {record.points === 1 ? 'point' : 'points'}
             </span>
           </p>
+          {streak > 0 && (
+            <p className="runend__streak">
+              <Flame className="runend__flame" />
+              <span className="visually-hidden">{t.rushName} streak, </span>
+              {days(streak)}
+            </p>
+          )}
           {record.peach ? (
             <div className="runend__peach">
               <p className="runend__line">You found the peach of a word</p>
@@ -352,9 +427,15 @@ export function RunEndCard({
  * the day's one run.
  */
 export function EndAsk({
+  elsewhere = false,
   onEnd,
   onKeep,
 }: {
+  /**
+   * Asked from Play in this tab while the run goes in another (Antoine, 28
+   * November 2026): the question says so.
+   */
+  elsewhere?: boolean;
   onEnd: () => void;
   onKeep: () => void;
 }) {
@@ -384,6 +465,7 @@ export function EndAsk({
           End the run?
         </h2>
         <p className="endask__msg" id={msgId}>
+          {elsewhere && <>It&rsquo;s going in another tab. </>}
           It&rsquo;s your one today.
         </p>
         <div className="endask__buttons">
@@ -415,12 +497,15 @@ export function StartChoice({
   phase,
   leftMs,
   clockMs,
+  streak = 0,
   onPlay,
   onRush,
 }: {
   phase: RushApi['phase'];
   leftMs: number;
   clockMs: number;
+  /** Peach rush's streak, to yesterday while today's run is to come. */
+  streak?: number;
   onPlay: () => void;
   onRush: () => void;
 }) {
@@ -438,6 +523,7 @@ export function StartChoice({
     : waiting
       ? `${t.rushName}, paused, ${clockSpoken(leftMs)} left`
       : `${t.rushName}, ${clockSpoken(clockMs)} on the clock`;
+  const said = streak > 0 ? `${spoken}, streak, ${days(streak)}` : spoken;
   return (
     <section className="start" aria-label="Today">
       <div className="start__buttons">
@@ -451,12 +537,13 @@ export function StartChoice({
         <button
           type="button"
           className="start__rush"
-          aria-label={spoken}
+          aria-label={said}
           onClick={onRush}
         >
           <RushGlyph />
           <span className="start__rushname">{t.rushName}</span>
           <span className="start__rushdetail">{detail}</span>
+          {streak > 0 && <StreakMark n={streak} />}
         </button>
       </div>
       <p className="start__line">{t.startLine}</p>
@@ -493,9 +580,10 @@ function RushGlyph() {
 
 /**
  * The run in the toolbar, on the daily only, while there's a run to reach:
- * offered (1:30), waiting (0:48 left), going in another tab, or played (57
- * points), which opens its result again. Gone once the basket has started
- * with no run, and on Endless.
+ * waiting (0:48 left), going in another tab, or played (57 points), which
+ * opens its result again. Never offered: a run is offered only before Play
+ * shows the letters, on the start, which the toolbar's button stands aside
+ * for (Antoine, 28 November 2026). Gone on Endless.
  *
  * Going in another tab it shows no time: the time saved there is running
  * down in that tab, and the run isn't paused (Antoine, 26 November).
@@ -505,46 +593,63 @@ export function RunChip({
   elsewhere,
   record,
   leftMs,
-  clockMs,
+  streak = 0,
   onOpen,
 }: {
-  standing: RushStanding;
+  standing: Exclude<RushStanding, 'offered'>;
+  /** Peach rush's streak, today's run in it once played. */
+  streak?: number;
   /** Another tab has the run going. */
   elsewhere: boolean;
   record: RunRecord | null;
   leftMs: number;
-  clockMs: number;
   onOpen: () => void;
 }) {
   const [theme] = useTheme();
   const name = copy(theme).rushName;
-  const played = standing === 'played' && record;
-  const away = standing === 'waiting' && elsewhere;
+  const played = standing === 'played' ? record : null;
+  const away = !played && elsewhere;
   const detail = played
-    ? `${record.points} ${record.points === 1 ? 'point' : 'points'}`
+    ? `${played.points} ${played.points === 1 ? 'point' : 'points'}`
     : away
       ? 'In another tab'
-      : standing === 'waiting'
-        ? `${clockText(leftMs)} left`
-        : clockText(clockMs);
+      : `${clockText(leftMs)} left`;
   const spoken = played
-    ? `${name}, ${runTally(record).replace(' · ', ', ')}`
+    ? `${name}, ${runTally(played).replace(' · ', ', ')}`
     : away
       ? `${name}, going in another tab`
-      : standing === 'waiting'
-        ? `${name}, paused, ${clockSpoken(leftMs)} left`
-        : `${name}, ${clockSpoken(clockMs)} on the clock`;
+      : `${name}, paused, ${clockSpoken(leftMs)} left`;
+  const said = streak > 0 ? `${spoken}, streak, ${days(streak)}` : spoken;
   return (
     <button
       type="button"
       className={away ? 'runchip runchip--away' : 'runchip'}
-      aria-label={spoken}
-      title={spoken}
+      aria-label={said}
+      title={said}
       onClick={onOpen}
     >
       <RushGlyph />
       <span className="runchip__name">{name}</span>
       <span className="runchip__detail">{detail}</span>
+      {streak > 0 && <StreakMark n={streak} />}
     </button>
+  );
+}
+
+function days(n: number): string {
+  return `${n} ${n === 1 ? 'day' : 'days'}`;
+}
+
+/**
+ * Peach rush's streak beside its button's own words: the basket streak's
+ * flame and the count (Antoine, 28 November 2026). Hidden from screen
+ * readers, which hear it in the button's name.
+ */
+function StreakMark({ n }: { n: number }) {
+  return (
+    <span className="rushstreak" aria-hidden="true">
+      <Flame className="rushstreak__flame" />
+      {n}
+    </span>
   );
 }

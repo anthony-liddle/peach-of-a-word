@@ -217,7 +217,7 @@ describe('the run on the narrowest phone, at the largest text', () => {
         expect(bottom('.runhead [role="timer"]')).toBeLessThanOrEqual(
           innerHeight,
         );
-        expect(bottom('.runrack__start')).toBeLessThanOrEqual(innerHeight);
+        expect(bottom('.runcontrols__start')).toBeLessThanOrEqual(innerHeight);
       });
     }
   }

@@ -219,3 +219,19 @@ describe('the vocabulary lives only in the copy module', () => {
     expect(sources.map((s) => s.file)).toContain('Game.tsx');
   });
 });
+
+/*
+ * The start's line: the run is before you see the letters, since Play shows
+ * them and ends the day's run (Antoine, 28 November 2026). Each look keeps
+ * its own container.
+ */
+describe("the start's line", () => {
+  it('says the run comes before the letters, in each look', () => {
+    expect(copy('cute').startLine).toBe(
+      'One run a day against the clock, before you see the letters. Every word you find goes into your basket.',
+    );
+    expect(copy('letterpress').startLine).toBe(
+      'One run a day against the clock, before you see the letters. Every word you find goes into the case.',
+    );
+  });
+});
