@@ -718,6 +718,14 @@ button {
      sit directly under the composing area. */
   align-self: start;
 }
+/* The start's blank tiles and controls, under the one inert wrapper. As a
+   single item of `.play` they lost its gap between them, and the tiles sat
+   on the controls; spaced the same way, they sit where the board's do. */
+.play__waiting {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
 
 /* ---- Composing stick ---------------------------------------------------- */
 

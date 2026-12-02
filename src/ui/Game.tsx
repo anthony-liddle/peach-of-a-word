@@ -709,7 +709,9 @@ export function Game({
               {startUp ? (
                 <>
                   <ComposingStick game={waitingBoard} />
-                  <div inert>
+                  {/* One wrapper makes both out of reach, and spaces them as
+                      `.play` does, so they sit where the board's do. */}
+                  <div inert className="play__waiting">
                     <TypeCase game={waitingBoard} />
                     <Controls game={waitingBoard} />
                   </div>
