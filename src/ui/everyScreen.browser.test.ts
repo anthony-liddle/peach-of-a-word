@@ -37,10 +37,15 @@ import { Game } from './Game.tsx';
  * inert behind it by design, so the result and End's question aren't among
  * them.
  *
+ * - **No drawing sits over a control.** The page's drawings, the peaches, the
+ *   dino and the florettes, take no tap and no screen reader sees them, but
+ *   one over a button or a link hides part of what it says. The peach sat
+ *   over Daily's end on a phone, and a drawing over the footer's way to the
+ *   app (Antoine, after #220).
+ *
  * Two limits, on purpose:
- * - The masthead's and the page's drawings are left out. They take no tap
- *   and no screen reader sees them, and they sit over the masthead by
- *   design. The peach over Daily's end on a phone is one of them.
+ * - A drawing over words that aren't a control isn't counted. The masthead's
+ *   drawings sit over its kicker, title and rule by design.
  * - "Does nothing" is read from `[inert]`. A control left reachable but
  *   wired to nothing would pass.
  */
@@ -237,6 +242,31 @@ function dead(): string[] {
   ];
 }
 
+/** Every drawing that sits over a control, by how much. */
+function drawnOver(): string[] {
+  const drawings = [...document.querySelectorAll('.decorations > *')].filter(
+    visible,
+  );
+  const controls = [
+    ...document.querySelectorAll('button, a[href], input, [role="button"]'),
+  ].filter((e) => visible(e) && !e.closest('.decorations'));
+  const pairs: string[] = [];
+  for (const d of drawings)
+    for (const c of controls) {
+      const p = d.getBoundingClientRect();
+      const q = c.getBoundingClientRect();
+      const w = Math.min(p.right, q.right) - Math.max(p.left, q.left);
+      const h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+      if (w > 0.5 && h > 0.5) {
+        const drawing = d.getAttribute('class')?.split(' ')[1] ?? d.tagName;
+        pairs.push(
+          `${drawing} over ${named(c)}, ${Math.round(w)} by ${Math.round(h)}`,
+        );
+      }
+    }
+  return [...new Set(pairs)];
+}
+
 type Screen =
   'the start' | 'the board' | 'ready' | 'going' | 'paused' | 'in another tab';
 
@@ -316,6 +346,20 @@ describe('no control shows where it does nothing, on every screen', () => {
           const found = await everyScreen(look, size, dead);
           console.log(
             `dead ${w} ${look.look} ${size ?? 'default'}: ${JSON.stringify(found)}`,
+          );
+          expect(found).toEqual({});
+        });
+});
+
+describe('no drawing sits over a control, on every screen', () => {
+  for (const [w, h] of CASES)
+    for (const look of LOOKS)
+      for (const size of [null, 'largest'] as const)
+        test(`${w} wide, ${look.look}, ${size ?? 'default'}`, async () => {
+          await page.viewport(w, h);
+          const found = await everyScreen(look, size, drawnOver);
+          console.log(
+            `drawn over ${w} ${look.look} ${size ?? 'default'}: ${JSON.stringify(found)}`,
           );
           expect(found).toEqual({});
         });
