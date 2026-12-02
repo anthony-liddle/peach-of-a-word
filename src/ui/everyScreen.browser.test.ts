@@ -244,9 +244,9 @@ function dead(): string[] {
 
 /** Every drawing that sits over a control, by how much. */
 function drawnOver(): string[] {
-  const drawings = [...document.querySelectorAll('.decorations > *')].filter(
-    visible,
-  );
+  const drawings = [
+    ...new Set(document.querySelectorAll('.decorations > *, .bloom')),
+  ].filter(visible);
   const controls = [
     ...document.querySelectorAll('button, a[href], input, [role="button"]'),
   ].filter((e) => visible(e) && !e.closest('.decorations'));
@@ -351,8 +351,11 @@ describe('no control shows where it does nothing, on every screen', () => {
         });
 });
 
+/** And between them: the drawings were over controls up to about 900px wide. */
+const DRAWN_CASES = [...CASES, [768, 1024]] as const;
+
 describe('no drawing sits over a control, on every screen', () => {
-  for (const [w, h] of CASES)
+  for (const [w, h] of DRAWN_CASES)
     for (const look of LOOKS)
       for (const size of [null, 'largest'] as const)
         test(`${w} wide, ${look.look}, ${size ?? 'default'}`, async () => {
