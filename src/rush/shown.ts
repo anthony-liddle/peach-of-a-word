@@ -2,9 +2,10 @@
  * Whether the game shows Peach rush: the start, the run, its button in the
  * toolbar, and Offer Peach rush and Longer clock in Settings.
  *
- * **On since "Peach Rush On The Web" PR 4,** on Antoine's go after VoiceOver
- * on his iPhone and TalkBack in the emulator, on its preview. Built off across
- * PRs 2 and 3 (#217, #219) so each could merge alone.
+ * **On since "Peach Rush On The Web" PR 4,** on Antoine's go after TalkBack in
+ * the emulator on its preview. His VoiceOver check on an iPhone comes after,
+ * on the live site. Built off across PRs 2 and 3 (#217, #219) so each could
+ * merge alone.
  *
  * `Game` reads `rushByDefault()` as the default of its `rush` prop, so a test
  * can still render the game without it, and `rushShown.flow.test.tsx` holds
