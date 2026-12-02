@@ -320,6 +320,23 @@ button {
    The dino's celebration florette keeps its own peak of 0.9 inside
    @keyframes dino-bloom below. It is a half-second flash in motion rather than
    standing scenery, so it was never the thing that had gone absent. */
+/* Below 64em the page's side margin is narrower than the peaches, so they'd
+   sit over the play: the big peach over Daily's left end, and the small one
+   over the footer's way to the app, from the phone to about 900px wide. Here
+   the big peach sits clear above Daily's left end, as it does on a computer,
+   where the margin holds it, and the small one beside "for Bea", which is
+   always centred on this layer and the same distance from its foot. Held by
+   everyScreen.browser.test.ts, and measured from 320 to 1280px wide. */
+@media (width < 64em) {
+  .deco--peach1 {
+    top: 5.9rem;
+  }
+  .deco--peach2 {
+    right: auto;
+    left: calc(50% + 2rem);
+    bottom: 3.65rem;
+  }
+}
 .bloom {
   position: absolute;
   color: var(--deco-bloom);
@@ -330,9 +347,16 @@ button {
   left: 8%;
   top: 5rem;
 }
-.bloom--2 {
-  right: 8%;
-  top: 14rem;
+/* The florette that sat at the toolbar's height on the page's layer, and so
+   over Settings on a phone and over Peach rush's button between about 540
+   and 770px wide. It's drawn under Settings instead, in the gap above the
+   play, so it moves with the button at every width and size. */
+.bloom--settings {
+  top: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  line-height: 1;
+  pointer-events: none;
 }
 .bloom--3 {
   left: 40%;
