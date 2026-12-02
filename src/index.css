@@ -2575,11 +2575,15 @@ footer.colophon a {
   margin-left: -0.5rem;
   border: 0;
   background: transparent;
-  color: var(--ink);
-  font-size: 2rem;
-  line-height: 1;
+  color: var(--accent-deep);
   display: grid;
   place-content: center;
+}
+/* The app's chevron.backward at its semibold weight, in the accent, where a
+   thin "‹" in the ink was hard to see (Antoine, 1 December). */
+.runhead__chevron {
+  width: 0.8rem;
+  height: 1.3rem;
 }
 .runhead__name {
   flex: 1 1 auto;
@@ -2633,21 +2637,34 @@ footer.colophon a {
   background: var(--error);
 }
 
-/* The rack, covered by Start or Resume while its letters are hidden. */
-.runrack {
-  position: relative;
-}
-.runrack__cover {
-  position: absolute;
-  inset: 0;
+/* Where the controls go, as the app has it: Start or Resume while the tiles
+   are blank, then the controls, stacked in one cell, so the cell is as tall as
+   the taller and nothing moves when they swap. Under the tiles by the board's
+   gap, 1.15rem, where the run's own 0.45rem left the tiles' foot on them. */
+.runcontrols {
   display: grid;
-  place-items: center;
+  margin-top: calc(1.15rem - 0.45rem);
 }
-.runrack__start {
+.runcontrols > * {
+  grid-area: 1 / 1;
+}
+/* Keeping its room, unseen: the way back once the clock runs, End before it
+   starts, Start after, and the controls while the tiles are blank. */
+.board--run .held {
+  visibility: hidden;
+}
+/* Short screens at the largest text keep the run's tight gap: on the SE,
+   letterpress has 4px to spare there. */
+@media (max-height: 37.5em) {
+  :root[data-text-size='largest'] .runcontrols {
+    margin-top: 0;
+  }
+}
+.runcontrols__start {
+  align-self: start;
+  width: 100%;
   min-height: 52px;
-  min-width: 9rem;
   font-size: 1rem;
-  flex: 0 0 auto;
 }
 .runfound .found__words {
   margin-top: 0;

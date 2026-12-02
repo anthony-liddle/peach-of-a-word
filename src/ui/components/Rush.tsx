@@ -25,6 +25,12 @@ import { Mark } from './Mark.tsx';
  * the way back before Start and while paused, the name, the clock, and End
  * once it has started. Then the bar, then the tally.
  */
+/**
+ * Something keeping its room unseen: `.held` hides it and keeps its size, and
+ * these keep it from a pointer, a key and a screen reader.
+ */
+const HELD = { inert: true, 'aria-hidden': true } as const;
+
 export function RunView({
   run,
   keysOff,
@@ -87,15 +93,33 @@ export function RunView({
         <div className="play">
           <section className="runhead" aria-label={name}>
             <div className="runhead__row">
-              {phase === 'ready' || phase === 'paused' ? (
+              {phase === 'ready' ||
+              phase === 'paused' ||
+              phase === 'running' ? (
                 <button
                   type="button"
-                  className="runhead__back"
+                  className={
+                    phase === 'running' ? 'runhead__back held' : 'runhead__back'
+                  }
+                  {...(phase === 'running' && HELD)}
                   aria-label="Back to the board"
                   title="Back to the board"
                   onClick={onBack}
                 >
-                  <span aria-hidden="true">‹</span>
+                  <svg
+                    className="runhead__chevron"
+                    viewBox="0 0 12 20"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M9.5 2.5 2.5 10l7 7.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 </button>
               ) : null}
               <p className="runhead__name">{name}</p>
@@ -112,10 +136,17 @@ export function RunView({
                   {clockText(leftMs)}
                 </div>
               )}
-              {phase === 'running' || phase === 'paused' ? (
+              {phase === 'running' ||
+              phase === 'paused' ||
+              phase === 'ready' ? (
                 <button
                   type="button"
-                  className="btn btn--header runhead__end"
+                  className={
+                    phase === 'ready'
+                      ? 'btn btn--header runhead__end held'
+                      : 'btn btn--header runhead__end'
+                  }
+                  {...(phase === 'ready' && HELD)}
                   onClick={onAskEnd}
                 >
                   End
@@ -142,27 +173,36 @@ export function RunView({
           {/* While the letters are hidden the tiles are blank and inert: no
             letter is in the page, for the eye, find-in-page or a screen
             reader. */}
-          <div className="runrack">
-            <div inert={covered}>
-              <TypeCase game={run} ref={tilesRef} />
-            </div>
-            {covered && (
-              <div className="runrack__cover">
-                {phase !== 'elsewhere' && (
-                  <button
-                    ref={startRef}
-                    type="button"
-                    className="btn btn--primary runrack__start"
-                    onClick={phase === 'ready' ? run.start : run.resume}
-                  >
-                    {phase === 'ready' ? 'Start' : 'Resume'}
-                  </button>
-                )}
-              </div>
-            )}
+          <div inert={covered}>
+            <TypeCase game={run} ref={tilesRef} />
           </div>
-          <div inert={phase !== 'running'}>
-            <Controls game={run} />
+          {/* Where the controls go, as the app has it: Start or Resume
+              while the tiles are blank, then the controls, in the one place,
+              each keeping its room while the other shows, so nothing on the
+              page moves when they swap (Antoine, 1 December). Behind the
+              result the controls stay, out of reach as the whole run is. */}
+          <div className="runcontrols">
+            <div
+              className={covered ? 'runcontrols__set held' : 'runcontrols__set'}
+              {...(covered ? HELD : { inert: phase !== 'running' })}
+            >
+              <Controls game={run} />
+            </div>
+            {phase !== 'elsewhere' && (
+              <button
+                ref={startRef}
+                type="button"
+                className={
+                  covered
+                    ? 'btn btn--primary runcontrols__start'
+                    : 'btn btn--primary runcontrols__start held'
+                }
+                {...(!covered && HELD)}
+                onClick={phase === 'ready' ? run.start : run.resume}
+              >
+                {phase === 'ready' ? 'Start' : 'Resume'}
+              </button>
+            )}
           </div>
         </div>
 
