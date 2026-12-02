@@ -13,6 +13,7 @@ import { NullAudioEngine } from '@/audio/AudioEngine.ts';
 import { GameStorage, type KeyValueStore } from '@/persistence/storage.ts';
 import { dayIndex, STORAGE_EPOCH } from '@/engine/index.ts';
 import { RUSH_OFFER_KEY } from './useRushOffer.ts';
+import { appearanceStore } from './useAppearance.ts';
 import { Game } from './Game.tsx';
 import type { Theme } from './useTheme.ts';
 
@@ -28,6 +29,10 @@ import type { Theme } from './useTheme.ts';
  * - The toolbar is `main`'s height in every state the run puts it in, so its
  *   button never pushes Settings onto a row of its own. A browser's first day
  *   stands in for `main`: no start and no button.
+ * - The start's blank tiles and its controls sit under the well exactly where
+ *   the board's do after Play, with the same gap under the tiles. On a
+ *   computer in cute dark, the start's tiles sat right on top of the controls
+ *   (Antoine, on #220's preview).
  */
 const WORDS = ['serenade', 'sea', 'near', 'dean', 'ease'];
 
@@ -122,6 +127,8 @@ afterEach(() => {
   delete document.documentElement.dataset.theme;
   delete document.documentElement.dataset.textSize;
   localStorage.removeItem(RUSH_OFFER_KEY);
+  appearanceStore.set('system');
+  localStorage.removeItem('e8-appearance');
 });
 
 async function mount(
@@ -225,5 +232,73 @@ describe("the toolbar, main's height in every state", () => {
               state,
               height: main,
             });
+        });
+});
+
+/** A tenth of a pixel: finer than any two engines agree on, coarser than any gap. */
+const tenth = (n: number) => Math.round(n * 10) / 10;
+
+/** Where the tiles and the controls sit, in pixels down from the well's bottom. */
+function rack() {
+  const box = (sel: string) =>
+    document.querySelector(`.board ${sel}`)!.getBoundingClientRect();
+  const well = box('.stick');
+  const tiles = box('.case');
+  const controls = box('.controls');
+  return {
+    gapAboveTiles: tenth(tiles.top - well.bottom),
+    tiles: tenth(tiles.height),
+    gapUnderTiles: tenth(controls.top - tiles.bottom),
+    controls: tenth(controls.height),
+  };
+}
+
+/** Two frames, then every animation that ends, ended. */
+async function settled(): Promise<void> {
+  await new Promise((r) =>
+    requestAnimationFrame(() => requestAnimationFrame(r)),
+  );
+  await Promise.all(
+    document
+      .getAnimations()
+      .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+      .map((a) => a.finished.catch(() => {})),
+  );
+}
+
+describe("the start's tiles and controls, where the board's are", () => {
+  const looks = [
+    { look: 'cute light', theme: 'cute', dark: false },
+    { look: 'cute dark', theme: 'cute', dark: true },
+    { look: 'letterpress', theme: 'letterpress', dark: false },
+  ] as const;
+  for (const [w, h] of [
+    [390, 664],
+    [375, 548],
+    [1280, 800],
+  ] as const)
+    for (const { look, theme, dark } of looks)
+      for (const size of [null, 'largest'] as const)
+        test(`${w} wide, ${look}, ${size ?? 'default'}`, async () => {
+          await page.viewport(w, h);
+          document.documentElement.dataset.theme = theme;
+          appearanceStore.set(dark ? 'dark' : 'light');
+          await mount(theme, size, 'the start');
+          // The look is the one named, or the numbers below are another's.
+          expect(document.documentElement.dataset.appearance).toBe(
+            dark ? 'dark' : 'light',
+          );
+          await settled();
+          const start = rack();
+          document.querySelector<HTMLButtonElement>('.start__play')!.click();
+          await settled();
+          expect(document.querySelector('.start')).toBeNull();
+          const board = rack();
+          console.log(
+            `rack ${w} ${look} ${size ?? 'default'}: start ${JSON.stringify(start)}, board ${JSON.stringify(board)}`,
+          );
+          // The board has a gap under its tiles, so two zeros can't agree.
+          expect(board.gapUnderTiles).toBeGreaterThan(0);
+          expect(start).toEqual(board);
         });
 });
