@@ -102,6 +102,17 @@ describe('ENABLE union SCOWL 95 boundary (live assets)', () => {
     expect(puzzle.mythicWords.has('babysit')).toBe(false);
   });
 
+  it('grades a word added by hand as uncommon, outside the common pool', () => {
+    // masc came in at orchard v1.11.4, added by hand. Like spork, yeet and fae
+    // it enters enable.txt and no other list, so a board accepts it off the
+    // page and no basket moves. The rack is made up.
+    expect(validation.has('masc')).toBe(true);
+    expect(merged.common.includes('masc')).toBe(false);
+    const puzzle = puzzleFor('mascprwt');
+    expect(validateGuess('masc', puzzle, new Set()).kind).toBe('valid');
+    expect(classifyWord('masc', puzzle)).toBe('uncommon');
+  });
+
   it('rejects denylisted warts that SCOWL would otherwise admit', () => {
     // bonjour and cairo both entered the boundary via the SCOWL additions, then
     // the denylist removed them. bonjour is the curated foreign word; cairo is a

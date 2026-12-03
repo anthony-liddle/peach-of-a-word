@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { creditFor, isProjectGloss, PROJECT_WORDS } from './glossProvenance.ts';
 
@@ -9,6 +10,21 @@ describe("which glosses are this project's own words", () => {
     expect(PROJECT_WORDS.size).toBeGreaterThan(30);
     expect(isProjectGloss('tulpa')).toBe(true);
     expect(isProjectGloss('spork')).toBe(true);
+  });
+
+  it('counts a word added by hand, with the card written for it', () => {
+    // masc, from orchard v1.11.4. Its row in the vendored corpus is the text
+    // the card shows, and the provenance file is what credits it to the game.
+    expect(isProjectGloss('masc')).toBe(true);
+    expect(creditFor({ word: 'masc', register: 'quiet' })).toBe(
+      'Written for this game.',
+    );
+    const row = readFileSync('vendor/lexicon/definitions.tsv', 'utf8')
+      .split('\n')
+      .find((line) => line.startsWith('masc\t'));
+    expect(row).toBe(
+      'masc\tadjective. Abbreviation of “masculine,” as used to describe a person’s gender identity or presentation.',
+    );
   });
 
   it('says no for an ordinary Wiktionary word', () => {
