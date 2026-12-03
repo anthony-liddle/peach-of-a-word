@@ -50,7 +50,8 @@ export function Decorations({ celebrate = false }: { celebrate?: boolean }) {
       </svg>
 
       <span className="bloom bloom--1">✿</span>
-      <span className="bloom bloom--2">✿</span>
+      {/* The second florette is drawn under Settings, in SettingsMenu, so it
+          moves with the button rather than sitting over it on a phone. */}
       <span className="bloom bloom--3">✿</span>
       <span
         className={

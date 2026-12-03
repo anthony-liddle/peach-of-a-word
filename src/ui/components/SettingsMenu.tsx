@@ -145,6 +145,14 @@ export function SettingsMenu({
           />
         </svg>
       </button>
+      {/* A florette just under the button, one of the page's drawings, in cute
+          only, as the rest are. Here so it moves with Settings at every width
+          and size; on the page's layer it sat over the button on a phone. */}
+      {theme === 'cute' && (
+        <span className="bloom bloom--settings" aria-hidden="true">
+          ✿
+        </span>
+      )}
       {open && (
         <div
           ref={panelRef}
