@@ -461,7 +461,24 @@ export function Game({
     setView('run');
     if (run.record) setRunEndOpen(true);
   }, [run.record]);
-  const { pause: pauseRun, end: endRun } = run;
+  const {
+    pause: pauseRun,
+    hold: holdRun,
+    resume: resumeRun,
+    end: endRun,
+  } = run;
+  // Whether End's question paused the run, so Keep playing goes on with it
+  // only then: a run already paused stays paused.
+  const askPaused = useRef(false);
+  // End's question pauses the run (Antoine, 4 December 2026, after his first
+  // VoiceOver sitting with 1.5): the clock stops and the letters hide while it
+  // asks, as the pause does, so it isn't free time with the board. Not said
+  // as a pause: the question speaks for itself.
+  const askEnd = useCallback(() => {
+    askPaused.current = runPhase === 'running';
+    if (askPaused.current) holdRun();
+    setAsking('run');
+  }, [runPhase, holdRun]);
   const backToBoard = useCallback(() => {
     pauseRun();
     setView('board');
@@ -501,6 +518,7 @@ export function Game({
   const endAsked = useCallback(() => {
     const from = asking;
     setAsking(null);
+    askPaused.current = false;
     endRun();
     if (from !== 'play') return;
     // Over a waiting run from the start: the board opens, and a peach of a
@@ -520,6 +538,8 @@ export function Game({
       setView('run');
       return;
     }
+    if (askPaused.current) resumeRun();
+    askPaused.current = false;
     setTimeout(
       () =>
         document
@@ -527,7 +547,7 @@ export function Game({
           ?.focus({ preventScroll: true }),
       0,
     );
-  }, [asking]);
+  }, [asking, resumeRun]);
 
   // The board's letters while the start is up: blank tiles, a line, and no
   // action reaches the basket.
@@ -672,7 +692,7 @@ export function Game({
               oldPeach !== null
             }
             onBack={backToBoard}
-            onAskEnd={() => setAsking('run')}
+            onAskEnd={askEnd}
           />
         ) : (
           <div className="board">
