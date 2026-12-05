@@ -422,9 +422,10 @@ export function RunEndCard({
 }
 
 /**
- * End's question. The clock keeps running under it, as in the app. Keep
- * playing has the focus and Escape is Keep playing, so a stray key never ends
- * the day's one run.
+ * End's question. From the run it pauses the run while it asks, as in the
+ * app, and Keep playing goes on with it (see `Game`). Keep playing has the
+ * focus and Escape is Keep playing, so a stray key never ends the day's one
+ * run.
  */
 export function EndAsk({
   elsewhere = false,

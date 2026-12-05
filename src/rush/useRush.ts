@@ -76,6 +76,11 @@ export interface RushApi extends PlayApi {
   start: () => void;
   resume: () => void;
   pause: () => void;
+  /**
+   * End's question: the pause, without saying "Paused.", since the question
+   * speaks for itself.
+   */
+  hold: () => void;
   end: () => void;
   /** The owed peach of a word's card has opened. */
   cardShown: () => void;
@@ -291,22 +296,27 @@ export function useRush({
     if (leftMs <= 0) finish(false, 0);
   }, [leftMs, running, finish, audio]);
 
-  const pause = useCallback(() => {
-    const c = coreRef.current;
-    if (c.phase !== 'running' || c.endsAt === null) return;
-    const left = timeLeft(c.endsAt, performance.now());
-    const next: Core = {
-      ...c,
-      phase: 'paused',
-      leftMs: left,
-      endsAt: null,
-      slice: { ...c.slice, composing: [] },
-    };
-    commit(next);
-    saveFlight(next, left, 'paused');
-    letGo();
-    setTimeSpoken(PAUSED_LINE);
-  }, [saveFlight, letGo]);
+  const stop = useCallback(
+    (said: boolean) => {
+      const c = coreRef.current;
+      if (c.phase !== 'running' || c.endsAt === null) return;
+      const left = timeLeft(c.endsAt, performance.now());
+      const next: Core = {
+        ...c,
+        phase: 'paused',
+        leftMs: left,
+        endsAt: null,
+        slice: { ...c.slice, composing: [] },
+      };
+      commit(next);
+      saveFlight(next, left, 'paused');
+      letGo();
+      if (said) setTimeSpoken(PAUSED_LINE);
+    },
+    [saveFlight, letGo],
+  );
+  const pause = useCallback(() => stop(true), [stop]);
+  const hold = useCallback(() => stop(false), [stop]);
 
   // Leaving pauses: the tab hidden, or the page going away.
   useEffect(() => {
@@ -600,6 +610,7 @@ export function useRush({
     start: begin,
     resume: begin,
     pause,
+    hold,
     end,
     cardShown,
   };

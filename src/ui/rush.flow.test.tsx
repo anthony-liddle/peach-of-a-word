@@ -80,6 +80,10 @@ const tileLetters = () =>
     .map((b) => b.textContent)
     .join('');
 const runHead = () => screen.getByRole('region', { name: 'Peach rush' });
+/** The time's own polite region, the second after the run's view. */
+const timeRegion = () =>
+  document.querySelector('.board--run')!.nextElementSibling!
+    .nextElementSibling!;
 const basket = () => screen.getByRole('region', { name: 'Words found' });
 const result = () => screen.queryByRole('dialog', { name: /Time's up|Ended/ });
 
@@ -209,6 +213,8 @@ describe('the run', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(screen.getByRole('timer')).toBeInTheDocument();
+    // Escape is Keep playing, so the run goes on.
+    expect(tileLetters()).toHaveLength(8);
 
     fireEvent.click(screen.getByRole('button', { name: 'End' }));
     fireEvent.click(
@@ -259,6 +265,26 @@ describe('the run', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(result()).toBeNull();
     expect(document.querySelector('.masthead')).not.toBeNull();
+  });
+
+  it('leaves a run paused before End asked paused after Keep playing', () => {
+    renderGame();
+    fireEvent.click(rushButton()!);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'hidden',
+    });
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    Reflect.deleteProperty(document, 'visibilityState');
+    fireEvent.click(screen.getByRole('button', { name: 'End' }));
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', {
+        name: 'Keep playing',
+      }),
+    );
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeInTheDocument();
+    expect(tileLetters()).toBe('');
   });
 
   it('pauses on a hidden tab, hiding the letters, and resumes', () => {
@@ -313,16 +339,32 @@ describe("time's up, and the peach of a word's card", () => {
       act(() => vi.advanceTimersByTime(250));
   }
 
-  it("keeps the clock running under End's question", () => {
+  // Antoine, 4 December 2026, after his first VoiceOver sitting with 1.5:
+  // the question stops the clock and hides the letters, as the pause does, so
+  // it isn't free time with the board. Until then the clock ran under it.
+  it("pauses the run under End's question, and Keep playing goes on", () => {
     renderGame();
     fireEvent.click(rushButton()!);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     act(() => vi.advanceTimersByTime(250));
     fireEvent.click(screen.getByRole('button', { name: 'End' }));
-    const before = screen.getByRole('timer').textContent;
+    const asked = screen.getByRole('timer').textContent;
     for (let t = 0; t < 2_000; t += 250) act(() => vi.advanceTimersByTime(250));
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
-    expect(screen.getByRole('timer').textContent).not.toBe(before);
+    expect(screen.getByRole('timer').textContent).toBe(asked);
+    expect(tileLetters()).toBe('');
+    // Not said as a pause: the question speaks for itself.
+    expect(timeRegion()).not.toHaveTextContent('Paused.');
+
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', {
+        name: 'Keep playing',
+      }),
+    );
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(tileLetters()).toHaveLength(8);
+    for (let t = 0; t < 2_000; t += 250) act(() => vi.advanceTimersByTime(250));
+    expect(screen.getByRole('timer').textContent).not.toBe(asked);
   });
 
   it('says nothing old when the result is opened again from the toolbar', () => {
