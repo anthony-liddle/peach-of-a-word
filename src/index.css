@@ -1130,6 +1130,13 @@ button {
 .stick[data-tone='success'] .message {
   color: var(--good);
 }
+/* A find outside the basket, in cute: the discovery ink, as its mark, its chip
+   and its tally are, and as the app's well says it, so the basket's pink means
+   the basket wherever it shows (Bea, 5 December). Letterpress keeps its own:
+   every find's line in its green. */
+[data-theme='cute'] .stick[data-tone='success'] .message--offpage {
+  color: var(--discovery);
+}
 /* The refused word's flag (step 3), laid over the well's trailing edge, out of
    the line's flow, so "Not in the word list." stays centred exactly where it is
    with no flag, at every text size (Antoine, 21 November). A 44px target, held
@@ -2049,6 +2056,12 @@ button {
   font-size: 1.4rem;
   color: var(--ink);
 }
+/* The peach of a word's card, in cute: the word in the ink, as the app's
+   card sets it under its pink line. The amber stays on the kicker and the
+   rule, and on the word's chip. Letterpress keeps its amber word. */
+[data-theme='cute'] .reveal--crown .reveal__word {
+  color: var(--ink);
+}
 .reveal--quiet .reveal__close {
   border-color: var(--ink-soft);
   background: var(--ink-soft);
@@ -2734,6 +2747,11 @@ footer.colophon a {
 .runend__best {
   margin: 0.4rem 0 0.8rem;
   color: var(--ink);
+}
+/* In cute, the soft ink of the lines around it, as the app's result says it.
+   Letterpress keeps its ink. */
+[data-theme='cute'] .runend__best {
+  color: var(--ink-soft);
 }
 .runend__words {
   justify-content: center;

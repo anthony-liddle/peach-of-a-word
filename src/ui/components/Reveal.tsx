@@ -92,7 +92,7 @@ export function Reveal(props: RevealProps) {
 
   const className =
     props.register === 'crown'
-      ? 'reveal'
+      ? 'reveal reveal--crown'
       : `reveal reveal--quiet reveal--${props.category}`;
 
   return (

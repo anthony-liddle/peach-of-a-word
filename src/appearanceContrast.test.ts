@@ -102,7 +102,12 @@ const TEXT: Pair[] = [
   ['--discovery', '--paper', 'rarity on the page'],
   ['--discovery', '--page-foot', "rarity on the page's foot"],
   ['--discovery', '--paper-deep', 'rarity on a surface'],
-  ['--good', '--paper-deep', "the well's message after a find"],
+  ['--good', '--paper-deep', "the well's message after a find in the basket"],
+  [
+    '--discovery',
+    '--paper-deep',
+    "the well's message after a find outside the basket",
+  ],
   ['--error-deep', '--paper-deep', "the well's message after a miss"],
   ['--ink', '--paper', 'No definition on hand', 0.85],
 ];
