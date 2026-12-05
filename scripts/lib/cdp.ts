@@ -76,36 +76,65 @@ const QUIT_WAIT_MS = 5000;
 
 /**
  * Ask Chrome to quit, and wait for it to go. Kill it, with a warning, only if
- * it hasn't gone 5 s later.
+ * it hasn't gone 5 s later, or if the browser can't be reached to ask.
  *
  * Ask, don't kill. At launch Chrome copies its own app into a per-user temp
  * folder (com.google.Chrome.code_sign_clone), and only its own shutdown
  * deletes the copy: a killed Chrome leaves it until a restart.
+ *
+ * The request goes over a new connection to the browser itself, not the page
+ * connection, so it still arrives when a failed run broke that one.
  */
 export async function quitChrome({
   proc,
   page,
+  openBrowser,
 }: {
   proc: ChromeProcess;
   page: Connection;
+  openBrowser: () => Promise<Connection>;
 }): Promise<void> {
-  const exited = exitWithin(proc, QUIT_WAIT_MS);
-  // The reply can lose the race with the socket closing, so don't wait for
-  // it; wait for the process instead.
-  try {
-    page.send(JSON.stringify({ id: 0, method: 'Browser.close' }));
-  } catch {
-    // Not sent: the wait below ends in a kill.
-  }
-  if (!(await exited)) {
-    console.warn(
-      `Chrome did not quit within ${QUIT_WAIT_MS / 1000} s of Browser.close, so it was killed. ` +
-        'Its copy in com.google.Chrome.code_sign_clone stays until a restart.',
-    );
-    proc.kill();
-    await exitWithin(proc, QUIT_WAIT_MS);
+  if (proc.exitCode === null && proc.signalCode === null) {
+    const exited = exitWithin(proc, QUIT_WAIT_MS);
+    let asked = false;
+    try {
+      // Don't wait for the reply, which can lose the race with the socket
+      // closing; wait for the process instead.
+      (await openBrowser()).send(
+        JSON.stringify({ id: 0, method: 'Browser.close' }),
+      );
+      asked = true;
+    } catch {
+      // Nothing to ask: kill it now.
+    }
+    if (!asked || !(await exited)) {
+      console.warn(
+        `Chrome ${asked ? `did not quit within ${QUIT_WAIT_MS / 1000} s of Browser.close` : 'could not be reached to ask it to quit'}, so it was killed. ` +
+          'Its copy in com.google.Chrome.code_sign_clone stays until a restart.',
+      );
+      proc.kill();
+      await exitWithin(proc, QUIT_WAIT_MS);
+    }
   }
   page.close();
+}
+
+/** Opens a WebSocket, once it is open. */
+async function openSocket(url: string): Promise<WebSocket> {
+  const socket = new WebSocket(url);
+  await new Promise((resolve, reject) => {
+    socket.onopen = resolve;
+    socket.onerror = reject;
+  });
+  return socket;
+}
+
+/** A connection to the browser itself, rather than to one of its pages. */
+async function browserSocket(port: number): Promise<WebSocket> {
+  const version = (await (
+    await fetch(`http://127.0.0.1:${port}/json/version`)
+  ).json()) as { webSocketDebuggerUrl: string };
+  return openSocket(version.webSocketDebuggerUrl);
 }
 
 async function waitForPort(profile: string): Promise<number> {
@@ -146,11 +175,7 @@ export async function launchChrome(
   const page = targets.find((t) => t.type === 'page');
   if (!page) throw new Error('Chrome opened no page.');
 
-  const socket = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise((resolve, reject) => {
-    socket.onopen = resolve;
-    socket.onerror = reject;
-  });
+  const socket = await openSocket(page.webSocketDebuggerUrl);
 
   let nextId = 0;
   const pending = new Map<
@@ -202,7 +227,11 @@ export async function launchChrome(
       return () => listeners.delete(listener);
     },
     async close() {
-      await quitChrome({ proc, page: socket });
+      await quitChrome({
+        proc,
+        page: socket,
+        openBrowser: () => browserSocket(port),
+      });
       // Chrome's helpers can still be writing to the profile as its main
       // process exits, so the first try can meet a folder not yet empty.
       rmSync(profile, {

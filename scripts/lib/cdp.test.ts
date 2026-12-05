@@ -30,14 +30,17 @@ class FakeChrome extends EventEmitter {
 interface FakeOptions {
   /** How long Chrome takes to quit once it gets Browser.close; null: never. */
   quitsAfter?: number | null;
-  /** A broken connection drops what it is sent, as a closed WebSocket does. */
-  broken?: boolean;
+  /** The page connection drops what it is sent, as a closed WebSocket does. */
+  pageBroken?: boolean;
+  /** A connection to the browser can't be opened. */
+  browserUnreachable?: boolean;
 }
 
 function connection(
   name: string,
   chrome: FakeChrome,
-  { quitsAfter = 50, broken = false }: FakeOptions = {},
+  quitsAfter: number | null,
+  broken = false,
 ): Connection {
   return {
     send(data) {
@@ -53,10 +56,21 @@ function connection(
   };
 }
 
-/** A fake Chrome and its page connection. */
-function fakeChrome(options: FakeOptions = {}) {
+/** A fake Chrome, its page connection, and a way to reach the browser. */
+function fakeChrome({
+  quitsAfter = 50,
+  pageBroken = false,
+  browserUnreachable = false,
+}: FakeOptions = {}) {
   const proc = new FakeChrome();
-  return { proc, page: connection('page', proc, options) };
+  return {
+    proc,
+    page: connection('page', proc, quitsAfter, pageBroken),
+    openBrowser: async () => {
+      if (browserUnreachable) throw new Error('connect ECONNREFUSED');
+      return connection('browser', proc, quitsAfter);
+    },
+  };
 }
 
 /** Starts a promise and says whether it has settled yet. */
@@ -107,5 +121,31 @@ describe('quitChrome', () => {
     expect(log).toContain('kill');
     await vi.advanceTimersByTimeAsync(10);
     expect(quitting.settled).toBe(true);
+  });
+
+  it('asks the browser itself, so a broken page connection does not matter', async () => {
+    const quitting = watch(quitChrome(fakeChrome({ pageBroken: true })));
+    await vi.advanceTimersByTimeAsync(50);
+    expect(quitting.settled).toBe(true);
+    expect(log).toContain('browser: Browser.close');
+    expect(log).not.toContain('kill');
+  });
+
+  it('kills Chrome at once, with a warning, when the browser cannot be reached', async () => {
+    const quitting = watch(
+      quitChrome(fakeChrome({ browserUnreachable: true })),
+    );
+    await vi.advanceTimersByTimeAsync(1);
+    expect(log).toContain('warn');
+    expect(log).toContain('kill');
+    await vi.advanceTimersByTimeAsync(10);
+    expect(quitting.settled).toBe(true);
+  });
+
+  it('leaves a Chrome that has already gone alone', async () => {
+    const chrome = fakeChrome();
+    chrome.proc.exit(0);
+    await quitChrome(chrome);
+    expect(log).toEqual(['page: close']);
   });
 });
