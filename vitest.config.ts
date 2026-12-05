@@ -13,11 +13,13 @@ export default defineConfig({
   test: {
     // archive/ holds retired pages kept as a record. Nothing there is built or
     // served, and nothing there should be collected as a test.
-    // Real-browser tests run through vitest.browser.config.ts instead.
+    // Real-browser tests run through vitest.browser.config.ts instead, and
+    // real-Chrome ones through vitest.chrome.config.ts (pnpm test:chrome).
     exclude: [
       ...configDefaults.exclude,
       'archive/**',
       'src/**/*.browser.test.ts',
+      'scripts/**/*.chrome.test.ts',
     ],
     environment: 'jsdom',
     globals: true,

@@ -7,6 +7,8 @@
  * temp folder, and only its own shutdown deletes the copy. A Chrome that is
  * killed leaves the copy behind until the Mac restarts, and they pile up. This
  * checks that close() lets Chrome shut itself down.
+ *
+ * It launches a real browser, so it runs only on request: pnpm test:chrome.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, rmSync } from 'node:fs';

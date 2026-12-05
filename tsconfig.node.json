@@ -26,6 +26,7 @@
     "vite.config.ts",
     "vitest.config.ts",
     "vitest.browser.config.ts",
+    "vitest.chrome.config.ts",
     "scripts"
   ],
   // scripts/_investigate is gitignored one-off analysis, never committed and
