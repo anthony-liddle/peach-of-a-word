@@ -1542,7 +1542,7 @@ try {
   writeFileSync(join(SIDE, 'numbers.txt'), `${notes.join('\n')}\n`);
   console.log(notes.join('\n'));
 } finally {
-  chrome.close();
+  await chrome.close();
   await server.close();
   rmSync(work, { recursive: true, force: true });
 }

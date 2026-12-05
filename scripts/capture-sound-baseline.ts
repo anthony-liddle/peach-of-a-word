@@ -303,6 +303,6 @@ try {
       `${reused} WAVs kept, ${sounds.length - reused} written`,
   );
 } finally {
-  chrome.close();
+  await chrome.close();
   await server.close();
 }

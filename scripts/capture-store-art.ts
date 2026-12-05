@@ -132,6 +132,6 @@ try {
     );
   }
 } finally {
-  chrome.close();
+  await chrome.close();
   await server.close();
 }
