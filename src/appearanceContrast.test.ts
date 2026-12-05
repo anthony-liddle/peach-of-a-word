@@ -46,6 +46,26 @@ function hex(appearance: Appearance, name: string): string {
   return value.toLowerCase();
 }
 
+/** A letterpress token's hex, following var() inside its own block. */
+function letterpress(name: string): string {
+  const b = css.match(
+    /\n:root,\s*\[data-theme='letterpress'\]\s*\{([\s\S]*?)\n\}/,
+  )?.[1];
+  if (!b) throw new Error('No letterpress block in index.css');
+  const own = new Map(
+    [...b.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [
+      m[1]!,
+      m[2]!.trim(),
+    ]),
+  );
+  let value = own.get(name) ?? '';
+  for (let i = 0; i < 4 && value.startsWith('var('); i++)
+    value = own.get(value.slice(4, -1).trim()) ?? '';
+  if (!/^#[0-9a-f]{6}$/i.test(value))
+    throw new Error(`${name} isn't a hex in letterpress: ${value}`);
+  return value.toLowerCase();
+}
+
 function luminance(h: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const c = parseInt(h.slice(i, i + 2), 16) / 255;
@@ -206,25 +226,6 @@ describe('Share on a card reads at 4.5:1 in every theme and appearance', () => {
     if (!m) throw new Error(`No ${property}: var(...) in the rule`);
     return m[1]!;
   };
-  /** A letterpress token's hex, following var() inside its own block. */
-  const letterpress = (name: string): string => {
-    const b = css.match(
-      /\n:root,\s*\[data-theme='letterpress'\]\s*\{([\s\S]*?)\n\}/,
-    )?.[1];
-    if (!b) throw new Error('No letterpress block in index.css');
-    const own = new Map(
-      [...b.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [
-        m[1]!,
-        m[2]!.trim(),
-      ]),
-    );
-    let value = own.get(name) ?? '';
-    for (let i = 0; i < 4 && value.startsWith('var('); i++)
-      value = own.get(value.slice(4, -1).trim()) ?? '';
-    if (!/^#[0-9a-f]{6}$/i.test(value))
-      throw new Error(`${name} isn't a hex in letterpress: ${value}`);
-    return value.toLowerCase();
-  };
 
   const label = () => tokenIn(rule('.share--quiet .share__btn'), 'color');
   const hovered = () =>
@@ -269,5 +270,21 @@ describe('Share on a card reads at 4.5:1 in every theme and appearance', () => {
     expect(
       contrast(letterpress(line!), letterpress('--paper')),
     ).toBeGreaterThanOrEqual(3);
+  });
+});
+
+/**
+ * The well's two lines after a find, in letterpress: its green for a find in
+ * the basket, its blue for one outside it, as its list sets them. Read on the
+ * well's own ground, which is light in every appearance.
+ */
+describe("the well's message in letterpress reads at 4.5:1", () => {
+  test.each([
+    ['--good', 'a find in the basket'],
+    ['--discovery', 'a find outside the basket'],
+  ])('%s, %s', (ink) => {
+    expect(
+      contrast(letterpress(ink), letterpress('--well-bg')),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 });

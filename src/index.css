@@ -1130,11 +1130,12 @@ button {
 .stick[data-tone='success'] .message {
   color: var(--good);
 }
-/* A find outside the basket, in cute: the discovery ink, as its mark, its chip
-   and its tally are, and as the app's well says it, so the basket's pink means
-   the basket wherever it shows (Bea, 5 December). Letterpress keeps its own:
-   every find's line in its green. */
-[data-theme='cute'] .stick[data-tone='success'] .message--offpage {
+/* A find outside the basket: the discovery ink, as its mark, its chip and its
+   tally are, so the basket's colour means the basket wherever it shows. In
+   cute, purple, as the app's well says it (Bea, 5 December); in letterpress,
+   its blue, where its well said every find in its green (Antoine, 5
+   December). */
+.stick[data-tone='success'] .message--offpage {
   color: var(--discovery);
 }
 /* The refused word's flag (step 3), laid over the well's trailing edge, out of
