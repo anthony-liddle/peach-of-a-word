@@ -1,4 +1,4 @@
-import { type ChildProcess, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -35,8 +35,26 @@ export interface Chrome {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * As much of Chrome's process as shutting it down uses, so a test can hand in
+ * a fake.
+ */
+export interface ChromeProcess {
+  readonly exitCode: number | null;
+  readonly signalCode: NodeJS.Signals | null;
+  once(event: 'exit', listener: () => void): unknown;
+  off(event: 'exit', listener: () => void): unknown;
+  kill(): unknown;
+}
+
+/** As much of a debugging connection (a WebSocket) as shutting down uses. */
+export interface Connection {
+  send(data: string): void;
+  close(): void;
+}
+
 /** Whether the process has exited, waiting up to `ms` for it to. */
-function exitWithin(proc: ChildProcess, ms: number): Promise<boolean> {
+function exitWithin(proc: ChromeProcess, ms: number): Promise<boolean> {
   if (proc.exitCode !== null || proc.signalCode !== null) {
     return Promise.resolve(true);
   }
@@ -51,6 +69,43 @@ function exitWithin(proc: ChildProcess, ms: number): Promise<boolean> {
     }, ms);
     proc.once('exit', onExit);
   });
+}
+
+/** How long Chrome gets to quit when asked, before it is killed. */
+const QUIT_WAIT_MS = 5000;
+
+/**
+ * Ask Chrome to quit, and wait for it to go. Kill it, with a warning, only if
+ * it hasn't gone 5 s later.
+ *
+ * Ask, don't kill. At launch Chrome copies its own app into a per-user temp
+ * folder (com.google.Chrome.code_sign_clone), and only its own shutdown
+ * deletes the copy: a killed Chrome leaves it until a restart.
+ */
+export async function quitChrome({
+  proc,
+  page,
+}: {
+  proc: ChromeProcess;
+  page: Connection;
+}): Promise<void> {
+  const exited = exitWithin(proc, QUIT_WAIT_MS);
+  // The reply can lose the race with the socket closing, so don't wait for
+  // it; wait for the process instead.
+  try {
+    page.send(JSON.stringify({ id: 0, method: 'Browser.close' }));
+  } catch {
+    // Not sent: the wait below ends in a kill.
+  }
+  if (!(await exited)) {
+    console.warn(
+      `Chrome did not quit within ${QUIT_WAIT_MS / 1000} s of Browser.close, so it was killed. ` +
+        'Its copy in com.google.Chrome.code_sign_clone stays until a restart.',
+    );
+    proc.kill();
+    await exitWithin(proc, QUIT_WAIT_MS);
+  }
+  page.close();
 }
 
 async function waitForPort(profile: string): Promise<number> {
@@ -147,22 +202,7 @@ export async function launchChrome(
       return () => listeners.delete(listener);
     },
     async close() {
-      // Ask, don't kill. At launch Chrome copies its own app into a per-user
-      // temp folder (com.google.Chrome.code_sign_clone), and only its own
-      // shutdown deletes the copy: a killed Chrome leaves it until a restart.
-      const exited = exitWithin(proc, 5000);
-      // The reply can lose the race with the socket closing, so don't wait
-      // for it; wait for the process instead.
-      send('Browser.close').catch(() => {});
-      if (!(await exited)) {
-        console.warn(
-          'Chrome did not quit within 5 s of Browser.close, so it was killed. ' +
-            'Its copy in com.google.Chrome.code_sign_clone stays until a restart.',
-        );
-        proc.kill();
-        await exitWithin(proc, 5000);
-      }
-      socket.close();
+      await quitChrome({ proc, page: socket });
       // Chrome's helpers can still be writing to the profile as its main
       // process exits, so the first try can meet a folder not yet empty.
       rmSync(profile, {
