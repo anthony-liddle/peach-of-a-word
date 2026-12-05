@@ -199,6 +199,27 @@ describe('a found word, in the colour the app gives it', () => {
       ).toBe(ink('--discovery'));
     });
 
+    // The app's peach card sets the word in the ink, under its pink line;
+    // letterpress's card keeps its amber.
+    test(`${theme}, ${look}: the peach of a word's card, and its chip`, async () => {
+      mount(theme, look, store());
+      await until(() => host!.querySelector('.stick'));
+      await userEvent.keyboard('serenade{Enter}');
+      const card = await until(() =>
+        host!.querySelector<HTMLElement>('[role="dialog"]'),
+      );
+      expect(
+        colour(card.querySelector('.reveal__word')!),
+        "the card's word",
+      ).toBe(ink(cute ? '--ink' : '--crown-deep'));
+      await userEvent.keyboard('{Escape}');
+      await until(() => (host!.querySelector('[role="dialog"]') ? null : true));
+      const list = host!.querySelector('.found')!;
+      expect(colour(chip(list, 'serenade')), 'its chip').toBe(
+        ink('--crown-deep'),
+      );
+    });
+
     test(`${theme}, ${look}: a run's well and its list`, async () => {
       mount(theme, look, secondDay());
       (

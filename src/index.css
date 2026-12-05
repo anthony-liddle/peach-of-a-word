@@ -2056,6 +2056,12 @@ button {
   font-size: 1.4rem;
   color: var(--ink);
 }
+/* The peach of a word's card, in cute: the word in the ink, as the app's
+   card sets it under its pink line. The amber stays on the kicker and the
+   rule, and on the word's chip. Letterpress keeps its amber word. */
+[data-theme='cute'] .reveal--crown .reveal__word {
+  color: var(--ink);
+}
 .reveal--quiet .reveal__close {
   border-color: var(--ink-soft);
   background: var(--ink-soft);
