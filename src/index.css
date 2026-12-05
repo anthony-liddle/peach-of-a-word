@@ -2748,6 +2748,11 @@ footer.colophon a {
   margin: 0.4rem 0 0.8rem;
   color: var(--ink);
 }
+/* In cute, the soft ink of the lines around it, as the app's result says it.
+   Letterpress keeps its ink. */
+[data-theme='cute'] .runend__best {
+  color: var(--ink-soft);
+}
 .runend__words {
   justify-content: center;
 }

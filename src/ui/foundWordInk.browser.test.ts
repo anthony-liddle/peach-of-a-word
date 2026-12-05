@@ -220,7 +220,9 @@ describe('a found word, in the colour the app gives it', () => {
       );
     });
 
-    test(`${theme}, ${look}: a run's well and its list`, async () => {
+    // The app's result says its best word in the soft ink of the lines
+    // around it; letterpress's says it in its ink.
+    test(`${theme}, ${look}: a run's well, its list and its result`, async () => {
       mount(theme, look, secondDay());
       (
         await until(() => host!.querySelector<HTMLElement>('.start__rush'))
@@ -240,6 +242,24 @@ describe('a found word, in the colour the app gives it', () => {
       expect(colour(chip(board, OUTSIDE)), 'a word outside the basket').toBe(
         ink('--discovery'),
       );
+
+      (await until(() => buttons('End')[0])).click();
+      // The question's End, after the clock's.
+      (await until(() => buttons('End')[1])).click();
+      const result = await until(() =>
+        host!.querySelector<HTMLElement>('.runend'),
+      );
+      expect(colour(chip(result, 'sea')), "the result's basket word").toBe(
+        ink('--ink'),
+      );
+      expect(
+        colour(chip(result, OUTSIDE)),
+        "the result's word outside the basket",
+      ).toBe(ink('--discovery'));
+      expect(
+        colour(result.querySelector('.runend__best')!),
+        'its best word',
+      ).toBe(ink(cute ? '--ink-soft' : '--ink'));
     });
   }
 });
