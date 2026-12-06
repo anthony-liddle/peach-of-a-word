@@ -22,7 +22,9 @@ import type { Theme } from './useTheme.ts';
  * ink, and a word found outside it in the discovery purple, in the well as in
  * the list (Bea, 5 December: the well said a find outside the basket in the
  * basket's pink, where the app says it in purple). Letterpress has its own
- * palette, and these hold it as it is.
+ * palette and the same rule: its well says a find outside the basket in its
+ * list's blue (Antoine, 5 December). Its cards and a run's result keep their
+ * own inks. It has no dark: it is drawn light in every appearance.
  *
  * In a real browser with the game's own stylesheet, since jsdom has no
  * cascade. Each colour is read off a probe set to the token it should be, so
@@ -155,11 +157,6 @@ const buttons = (name: string) =>
 describe('a found word, in the colour the app gives it', () => {
   for (const [theme, look] of LOOKS) {
     const cute = theme === 'cute';
-    // Letterpress's well says every find in its green, a find outside the
-    // basket too, though its list sets that word in its blue: its own
-    // palette, held as it is.
-    const outsideLine = cute ? '--discovery' : '--good';
-
     test(`${theme}, ${look}: the well's line, after a find in the basket and one outside it`, async () => {
       mount(theme, look, store());
       await until(() => host!.querySelector('.stick'));
@@ -170,7 +167,7 @@ describe('a found word, in the colour the app gives it', () => {
         ink('--good'),
       );
       expect(colour(await find(OUTSIDE)), 'a find outside the basket').toBe(
-        ink(outsideLine),
+        ink('--discovery'),
       );
     });
 
@@ -235,7 +232,7 @@ describe('a found word, in the colour the app gives it', () => {
         ink('--good'),
       );
       expect(colour(await find(OUTSIDE)), 'a find outside the basket').toBe(
-        ink(outsideLine),
+        ink('--discovery'),
       );
       const board = host!.querySelector('.board--run')!;
       expect(colour(chip(board, 'sea')), 'a basket word').toBe(ink('--ink'));

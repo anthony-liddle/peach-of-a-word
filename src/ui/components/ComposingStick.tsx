@@ -129,8 +129,8 @@ export function ComposingStick({
     (body?.kind === 'find' && body.line.mark ? (
       <span className="message__line" aria-hidden="true">
         <Mark category={body.line.mark} costume={null} glint={glintSeq} />
-        {/* Marked, so a find outside the basket: cute says it in the
-            discovery ink, as the app does. See `.message--offpage`. */}
+        {/* Marked, so a find outside the basket: said in the discovery ink
+            in both themes, as the app says it. See `.message--offpage`. */}
         <span className="message message--offpage">
           {messageText(state.message, theme)}
         </span>
