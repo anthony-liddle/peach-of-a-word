@@ -320,7 +320,15 @@ describe('the popup, by key and by pointer', () => {
       mountGame('cute', 'regular');
       await refuse();
       const flag = await until(flagButton);
-      flag.focus();
+      // As a keyboard player gets there, so its Space is the flag's and not
+      // the shuffle's (`lastMove.ts`). Safari's Tab reaches a button only
+      // with Option.
+      for (const tab of ['{Tab}', '{Alt>}{Tab}{/Alt}']) {
+        for (let i = 0; i < 60 && document.activeElement !== flag; i++) {
+          await userEvent.keyboard(tab);
+        }
+      }
+      expect(document.activeElement, 'Tab never reached the flag').toBe(flag);
       await userEvent.keyboard(key);
       await until(ask);
       expect(document.activeElement).toBe(cancel());

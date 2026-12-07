@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 import { createElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
@@ -455,4 +455,78 @@ describe('Shuffle names its key, for the eye and for a screen reader', () => {
       );
     });
   }
+});
+
+/**
+ * Pressing a button with a mouse or a finger leaves the focus on it, in
+ * Chromium and Firefox, and Space would press it again, though the player
+ * never moved onto it by keyboard. So Space is the shuffle's there, until the
+ * player moves by Tab.
+ */
+describe('a button pressed by pointer leaves Space to the shuffle', () => {
+  test('Pick word, pressed and slid off: Space shuffles and sets nothing', async () => {
+    await page.viewport(1024, 900);
+    mountGame();
+    tiles().focus({ preventScroll: true });
+    await userEvent.keyboard('res');
+    const pick = pickWord();
+    await userEvent.dragAndDrop(pick, host!.querySelector('.found')!);
+    // Chromium and Firefox focus a button on a press. Safari doesn't, on a
+    // Mac; WebKit on Linux, as CI runs it, does.
+    if (server.browser !== 'webkit') {
+      expect(document.activeElement, 'focus after the press').toBe(pick);
+    }
+    await userEvent.keyboard(' ');
+    await settle();
+    expect(audio.shuffles, 'shuffles').toBe(1);
+    expect(slots(), 'the word in the well').toBe('res');
+    expect(chip('res'), 'Space set RES').toBeUndefined();
+  });
+
+  test('Delete, clicked: Space shuffles and deletes nothing', async () => {
+    await page.viewport(1024, 900);
+    mountGame();
+    await userEvent.keyboard('surer');
+    await userEvent.click(control('Delete last letter'));
+    expect(slots(), 'the click deleted a letter').toBe('sure');
+    await userEvent.keyboard(' ');
+    expect(audio.shuffles, 'shuffles').toBe(1);
+    expect(slots(), 'the word in the well').toBe('sure');
+  });
+
+  test('a letter tile, clicked, then the well cleared: Space shuffles and adds nothing', async () => {
+    await page.viewport(1024, 900);
+    mountGame();
+    await userEvent.click(tiles().querySelector<HTMLButtonElement>('.sort')!);
+    await userEvent.keyboard('{Escape}');
+    expect(slots(), 'Escape cleared the well').toBe('');
+    await userEvent.keyboard(' ');
+    expect(audio.shuffles, 'shuffles').toBe(1);
+    expect(slots(), 'Space added a letter').toBe('');
+  });
+
+  test("a chip's card, opened and closed by mouse: Space shuffles and opens nothing", async () => {
+    await page.viewport(1024, 900);
+    mountGame();
+    await userEvent.keyboard('res{Enter}');
+    const res = await until(() => chip('res'));
+    await userEvent.click(res);
+    await until(card);
+    await userEvent.click(host!.querySelector<HTMLElement>('.reveal__close')!);
+    await until(() => (card() ? null : true));
+    await userEvent.keyboard(' ');
+    expect(audio.shuffles, 'shuffles').toBe(1);
+    expect(card(), 'Space opened the card').toBeNull();
+  });
+
+  test('after a click, Tab onto Pick word: Space sets the word', async () => {
+    await page.viewport(1024, 900);
+    mountGame();
+    await userEvent.click(control('Shuffle'));
+    await userEvent.keyboard('res');
+    await tabTo(pickWord());
+    await userEvent.keyboard(' ');
+    await until(() => chip('res'), 'Space did not set RES');
+    expect(audio.shuffles, 'shuffles: the click only').toBe(1);
+  });
 });

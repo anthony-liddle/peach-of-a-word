@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import type { PlayApi } from './useGame.ts';
+import { listenForMoves, movedByPointer } from './lastMove.ts';
 
 /**
  * Full keyboard play: type letters, Enter to set, Backspace to delete.
@@ -18,10 +19,12 @@ import type { PlayApi } from './useGame.ts';
  * with the refusal the letter clears.
  *
  * Space shuffles (Bea, 6 December). Not Tab, which is how a keyboard or a
- * screen reader moves between controls. A button or a link the player is on
- * keeps its Space, as it did: the button is pressed, and on a link the page
- * scrolls. Anywhere else, the tiles or nowhere, Space no longer scrolls the
- * page. Held down, it shuffles once.
+ * screen reader moves between controls. A button or a link the player moved
+ * onto by Tab keeps its Space, as it did: the button is pressed, and on a
+ * link the page scrolls. One the player pressed with a mouse or a finger,
+ * which leaves the focus there, leaves Space to the shuffle (`lastMove.ts`).
+ * Anywhere else, the tiles or nowhere, Space no longer scrolls the page. Held
+ * down, it shuffles once.
  */
 export function useGlobalKeys(
   game: PlayApi,
@@ -34,6 +37,7 @@ export function useGlobalKeys(
   suppressedRef.current = suppressed;
 
   useEffect(() => {
+    listenForMoves();
     const onKey = (e: KeyboardEvent) => {
       const g = ref.current;
       // The reveal or the explainer popup owns the keyboard while it is open.
@@ -56,7 +60,7 @@ export function useGlobalKeys(
       } else if (e.key === 'Escape') {
         g.clear();
       } else if (e.key === ' ') {
-        if (onControl(e.target)) return;
+        if (onControl(e.target) && !movedByPointer()) return;
         e.preventDefault();
         if (!e.repeat) g.shuffle();
       } else if (/^[a-zA-Z]$/.test(e.key)) {
