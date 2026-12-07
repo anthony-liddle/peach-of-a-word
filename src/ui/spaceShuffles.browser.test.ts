@@ -427,7 +427,7 @@ describe('Space in Peach rush', () => {
 
 describe('Shuffle names its key, for the eye and for a screen reader', () => {
   const named = (shuffle: Element) => {
-    expect(shuffle.getAttribute('title')).toBe('Shuffle (Space)');
+    expect(shuffle.getAttribute('title')).toBe('Space');
     expect(shuffle.getAttribute('aria-keyshortcuts')).toBe('Space');
   };
 
@@ -494,6 +494,20 @@ describe('a button pressed by pointer leaves Space to the shuffle', () => {
     expect(slots(), 'the word in the well').toBe('sure');
   });
 
+  test('Delete, clicked, then a letter typed: Space still shuffles', async () => {
+    // Chromium marks a clicked button :focus-visible once the player types,
+    // so that mark is read as the focus arrives, not as Space is pressed.
+    await page.viewport(1024, 900);
+    mountGame();
+    await userEvent.keyboard('surer');
+    await userEvent.click(control('Delete last letter'));
+    await userEvent.keyboard('a');
+    expect(slots(), 'the word in the well').toBe('surea');
+    await userEvent.keyboard(' ');
+    expect(audio.shuffles, 'shuffles').toBe(1);
+    expect(slots(), 'the word in the well').toBe('surea');
+  });
+
   test('a letter tile, clicked, then the well cleared: Space shuffles and adds nothing', async () => {
     await page.viewport(1024, 900);
     mountGame();
@@ -528,5 +542,65 @@ describe('a button pressed by pointer leaves Space to the shuffle', () => {
     await userEvent.keyboard(' ');
     await until(() => chip('res'), 'Space did not set RES');
     expect(audio.shuffles, 'shuffles: the click only').toBe(1);
+  });
+});
+
+/**
+ * Where the browser marks a button's focus :focus-visible as it arrives, the
+ * player came by keyboard, whatever the last press was: an arrow key, Escape
+ * giving the focus back, or a screen reader moving it, as the browser judges.
+ */
+describe('a button the browser marks as reached by keyboard keeps its Space', () => {
+  test('after a click, an arrow key moves the focus to a button: Space presses it', async () => {
+    await page.viewport(1024, 900);
+    mountGame();
+    // Two buttons whose arrow key moves the focus between them, as a
+    // toolbar's would. Nothing on the board moves the focus by arrow yet.
+    const [a, b] = ['A', 'B'].map((text) => {
+      const button = document.createElement('button');
+      button.textContent = text;
+      return button;
+    }) as [HTMLButtonElement, HTMLButtonElement];
+    let pressed = 0;
+    b.addEventListener('click', () => pressed++);
+    const arrow = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') b.focus();
+    };
+    window.addEventListener('keydown', arrow);
+    document.body.prepend(a, b);
+    try {
+      await userEvent.click(a);
+      await userEvent.keyboard('{ArrowRight}');
+      expect(document.activeElement, 'focus after the arrow').toBe(b);
+      await userEvent.keyboard(' ');
+      expect(pressed, 'Space pressed the button').toBe(1);
+      expect(audio.shuffles, 'shuffles').toBe(0);
+    } finally {
+      window.removeEventListener('keydown', arrow);
+      a.remove();
+      b.remove();
+    }
+  });
+
+  test("a chip's card, opened by mouse and closed by Escape", async () => {
+    await page.viewport(1024, 900);
+    mountGame();
+    await userEvent.keyboard('res{Enter}');
+    const res = await until(() => chip('res'));
+    await userEvent.click(res);
+    await until(card);
+    await userEvent.keyboard('{Escape}');
+    await until(() => (card() ? null : true));
+    expect(document.activeElement, 'focus after Escape').toBe(res);
+    await userEvent.keyboard(' ');
+    if (server.browser === 'firefox') {
+      // Firefox doesn't mark the focus a card gives back, and the last move
+      // was the click: the shuffle's.
+      expect(audio.shuffles, 'shuffles').toBe(1);
+      expect(card(), 'Space opened the card').toBeNull();
+    } else {
+      await until(card, "Space did not open the chip's card again");
+      expect(audio.shuffles, 'shuffles').toBe(0);
+    }
   });
 });
