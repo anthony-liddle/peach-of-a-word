@@ -38,7 +38,14 @@ export function Controls({ game }: { game: PlayApi }) {
   return (
     <div className="controls">
       <div className="controls__group controls__group--primary">
-        <button className="btn btn--utility" onClick={game.shuffle}>
+        {/* Space shuffles too (`useGlobalKeys`): the tooltip says so, and
+          aria-keyshortcuts tells a screen reader. */}
+        <button
+          className="btn btn--utility"
+          onClick={game.shuffle}
+          title="Shuffle (Space)"
+          aria-keyshortcuts="Space"
+        >
           Shuffle
         </button>
         <button
