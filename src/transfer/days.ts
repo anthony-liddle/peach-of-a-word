@@ -15,6 +15,11 @@ export const DAYS_PREFIX = 'Peach of a Word days: ';
  *
  * - **Every day with words,** and none without. A day opened and left empty
  *   tells the app nothing.
+ * - **`ended: true` on a day whose board was ended** under that day's word,
+ *   so the app ends it too and never takes finds on a board whose missing
+ *   words were shown here. Its own field, so the version stays 1, and an app
+ *   from before it reads the day's words as it always has. A board ends only
+ *   after a first find, so an ended day always has words to carry.
  * - **The streak whenever a day was cleared,** going or not. A run that has
  *   ended still says which days reached the streak's rank, and the app fills
  *   those in. Only a streak still going is taken as the streak.

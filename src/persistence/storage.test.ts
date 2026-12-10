@@ -484,3 +484,197 @@ describe('GameStorage, Peach rush', () => {
     expect(storage.loadRun(9, 'serenade')).toEqual(run());
   });
 });
+
+/*
+ * Ending a board (decided 10 December 2026): the player sees the basket words
+ * not found, and the board takes no more finds. Offered only after a first
+ * find, so a day with nothing saved can't be ended. The mark sits beside the
+ * days, not inside one, so a tab still on a build from before it, which
+ * rewrites a day whole, keeps the mark as it keeps the runs.
+ */
+describe('GameStorage, an ended day', () => {
+  it('ends a day under its word, for that day and word alone, after a reload', () => {
+    const store = fakeStore();
+    const storage = new GameStorage(store);
+    storage.saveDayProgress(10, 'serenade', ['sea']);
+    expect(storage.dayEnded(10, 'serenade')).toBe(false);
+    expect(storage.endDay(10, 'serenade')).toBe(true);
+    const reloaded = new GameStorage(store);
+    expect(reloaded.dayEnded(10, 'serenade')).toBe(true);
+    expect(reloaded.dayEnded(11, 'serenade')).toBe(false);
+    expect(reloaded.dayEnded(10, 'absolute')).toBe(false);
+  });
+
+  it("won't end a day with no finds saved under its word", () => {
+    const storage = new GameStorage(fakeStore());
+    expect(storage.endDay(10, 'serenade')).toBe(false);
+    storage.saveDayProgress(11, 'oldcrown', ['cat']);
+    expect(storage.endDay(11, 'serenade')).toBe(false);
+    expect(storage.dayEnded(10, 'serenade')).toBe(false);
+    expect(storage.dayEnded(11, 'serenade')).toBe(false);
+  });
+
+  it('takes no more finds on an ended day, from any tab', () => {
+    const storage = new GameStorage(fakeStore());
+    storage.saveDayProgress(10, 'serenade', ['sea']);
+    storage.endDay(10, 'serenade');
+    expect(storage.saveDayProgress(10, 'serenade', ['sea', 'near'])).toEqual([
+      'sea',
+    ]);
+    expect(storage.loadDayProgress(10, 'serenade')).toEqual(['sea']);
+  });
+
+  it('still forgets a word the board no longer takes, on an ended day', () => {
+    const storage = new GameStorage(fakeStore());
+    storage.saveDayProgress(10, 'serenade', ['sea', 'near']);
+    storage.endDay(10, 'serenade');
+    storage.saveDayProgress(10, 'serenade', ['sea'], (w) => w !== 'near');
+    expect(storage.loadDayProgress(10, 'serenade')).toEqual(['sea']);
+  });
+
+  it('keeps the mark when a tab from before it rewrites the day', () => {
+    const store = fakeStore();
+    const storage = new GameStorage(store);
+    storage.saveDayProgress(10, 'serenade', ['sea']);
+    storage.endDay(10, 'serenade');
+    // What an older build does with a find: read the whole save, put the day
+    // back as {sourceWord, found}, and write the whole save.
+    const old = JSON.parse(store.getItem(STORAGE_KEY)!);
+    old.days[10] = { sourceWord: 'serenade', found: ['sea', 'near'] };
+    store.setItem(STORAGE_KEY, JSON.stringify(old));
+    expect(new GameStorage(store).dayEnded(10, 'serenade')).toBe(true);
+  });
+
+  it('keeps the other days, the runs and the letters shown when a day ends', () => {
+    const storage = new GameStorage(fakeStore());
+    storage.saveDayProgress(9, 'absolute', ['lob']);
+    storage.saveDayProgress(10, 'serenade', ['sea']);
+    storage.markLettersShown(10);
+    storage.saveRunInFlight(null);
+    storage.endDay(10, 'serenade');
+    expect(storage.loadDayProgress(9, 'absolute')).toEqual(['lob']);
+    expect(storage.loadDayProgress(10, 'serenade')).toEqual(['sea']);
+    expect(storage.lettersShown(10)).toBe(true);
+    expect(storage.dayEnded(9, 'absolute')).toBe(false);
+  });
+
+  it('reads a save from before it, or a mark it cannot read, as nothing ended', () => {
+    const store = fakeStore();
+    new GameStorage(store).saveDayProgress(10, 'serenade', ['sea']);
+    expect(new GameStorage(store).dayEnded(10, 'serenade')).toBe(false);
+    for (const ended of ['serenade', 10, null, ['serenade']]) {
+      const save = JSON.parse(store.getItem(STORAGE_KEY)!);
+      store.setItem(STORAGE_KEY, JSON.stringify({ ...save, ended }));
+      const storage = new GameStorage(store);
+      expect(storage.dayEnded(10, 'serenade')).toBe(false);
+      expect(storage.saveDayProgress(10, 'serenade', ['near'])).toEqual([
+        'sea',
+        'near',
+      ]);
+      storage.saveDayProgress(10, 'serenade', ['sea'], (w) => w === 'sea');
+    }
+  });
+});
+
+/*
+ * Endless ends too, one puzzle at a time: New puzzle deals one that plays.
+ * Its mark sits beside the Endless save for the same reason as the days'.
+ */
+describe('GameStorage, an ended Endless puzzle', () => {
+  it('ends the puzzle in play, which then takes no more finds, after a reload', () => {
+    const store = fakeStore();
+    const storage = new GameStorage(store);
+    storage.saveEndless('absolute', ['lob']);
+    expect(storage.endEndless('absolute')).toBe(true);
+    storage.saveEndless('absolute', ['lob', 'bolt']);
+    expect(new GameStorage(store).loadEndless()).toEqual({
+      sourceWord: 'absolute',
+      found: ['lob'],
+      ended: true,
+    });
+  });
+
+  it("won't end a puzzle with no finds, or one that isn't in play", () => {
+    const storage = new GameStorage(fakeStore());
+    expect(storage.endEndless('absolute')).toBe(false);
+    storage.saveEndless('absolute', []);
+    expect(storage.endEndless('absolute')).toBe(false);
+    storage.saveEndless('absolute', ['lob']);
+    expect(storage.endEndless('mountain')).toBe(false);
+    expect(storage.loadEndless()).toEqual({
+      sourceWord: 'absolute',
+      found: ['lob'],
+    });
+  });
+
+  it('deals a new puzzle unended, and the same word later unended too', () => {
+    const storage = new GameStorage(fakeStore());
+    storage.saveEndless('absolute', ['lob']);
+    storage.endEndless('absolute');
+    storage.saveEndless('mountain', []);
+    expect(storage.loadEndless()).toEqual({
+      sourceWord: 'mountain',
+      found: [],
+    });
+    storage.saveEndless('absolute', []);
+    storage.saveEndless('absolute', ['bolt']);
+    expect(storage.loadEndless()).toEqual({
+      sourceWord: 'absolute',
+      found: ['bolt'],
+    });
+  });
+
+  it('plays a new deal of the same word: New puzzle saves it with nothing found', () => {
+    const storage = new GameStorage(fakeStore());
+    storage.saveEndless('absolute', ['lob']);
+    storage.endEndless('absolute');
+    storage.saveEndless('absolute', []);
+    expect(storage.loadEndless()).toEqual({
+      sourceWord: 'absolute',
+      found: [],
+    });
+    storage.saveEndless('absolute', ['bolt']);
+    expect(storage.loadEndless()).toEqual({
+      sourceWord: 'absolute',
+      found: ['bolt'],
+    });
+  });
+
+  it('keeps the mark when a tab from before it saves the same puzzle', () => {
+    const store = fakeStore();
+    const storage = new GameStorage(store);
+    storage.saveEndless('absolute', ['lob']);
+    storage.endEndless('absolute');
+    const old = JSON.parse(store.getItem(STORAGE_KEY)!);
+    old.endless = { sourceWord: 'absolute', found: ['lob', 'bolt'] };
+    store.setItem(STORAGE_KEY, JSON.stringify(old));
+    expect(new GameStorage(store).loadEndless()).toMatchObject({ ended: true });
+  });
+
+  it('reads the mark as nothing ended on a puzzle with nothing found', () => {
+    const store = fakeStore();
+    const storage = new GameStorage(store);
+    storage.saveEndless('absolute', ['lob']);
+    storage.endEndless('absolute');
+    // A tab from before it deals the same word again, and keeps the mark.
+    const old = JSON.parse(store.getItem(STORAGE_KEY)!);
+    old.endless = { sourceWord: 'absolute', found: [] };
+    store.setItem(STORAGE_KEY, JSON.stringify(old));
+    expect(new GameStorage(store).loadEndless()).toEqual({
+      sourceWord: 'absolute',
+      found: [],
+    });
+  });
+
+  it('leaves the days alone', () => {
+    const storage = new GameStorage(fakeStore());
+    storage.saveDayProgress(10, 'absolute', ['lob']);
+    storage.saveEndless('absolute', ['lob']);
+    storage.endEndless('absolute');
+    expect(storage.dayEnded(10, 'absolute')).toBe(false);
+    expect(storage.saveDayProgress(10, 'absolute', ['bolt'])).toEqual([
+      'lob',
+      'bolt',
+    ]);
+  });
+});

@@ -13,6 +13,8 @@ export interface KeyValueStore {
 interface DayProgress {
   sourceWord: string;
   found: string[];
+  /** Only in what `savedDays` hands the transfer page, never saved in a day. */
+  ended?: true;
 }
 
 interface StreakState {
@@ -24,6 +26,8 @@ interface StreakState {
 interface EndlessState {
   sourceWord: string;
   found: string[];
+  /** Only as `loadEndless` reads it back: the mark is saved beside it. */
+  ended?: true;
 }
 
 interface PersistedState {
@@ -54,6 +58,23 @@ interface PersistedState {
    * the browser, and a save from before it reads as none shown.
    */
   lettersShownOn?: number | null;
+  /**
+   * The days whose board was ended, each with the word it was ended under
+   * (decided 10 December 2026). Beside `days`, not inside a day, so a tab still
+   * on a build from before it, which puts a day back as `{sourceWord, found}`,
+   * keeps the mark as it keeps `runs`. A save from before it reads as none.
+   */
+  ended?: Record<number, string>;
+  /** The word of the Endless puzzle ended, beside `endless` for that reason. */
+  endlessEnded?: string | null;
+}
+
+/** The saved days' end marks, or none when the save has none it can read. */
+function endedDays(state: PersistedState): Record<number, string> {
+  const ended: unknown = state.ended;
+  return ended && typeof ended === 'object' && !Array.isArray(ended)
+    ? (ended as Record<number, string>)
+    : {};
 }
 
 /** A day's one Peach rush, once it has ended. */
@@ -247,7 +268,10 @@ export class GameStorage {
       day?.sourceWord === sourceWord && Array.isArray(day.found)
         ? day.found.filter((w) => typeof w === 'string' && keep(w))
         : [];
-    const merged = [...new Set([...saved, ...found])];
+    // An ended day takes no more words, from this tab or one that hadn't
+    // heard of the end, and still forgets one the board no longer takes.
+    const ended = endedDays(state)[dayIndex] === sourceWord;
+    const merged = ended ? saved : [...new Set([...saved, ...found])];
     state.days[dayIndex] = { sourceWord, found: merged };
     this.write(state);
     return merged;
@@ -301,7 +325,9 @@ export class GameStorage {
    * against that day's board.
    */
   savedDays(): Record<number, DayProgress> {
-    const days: unknown = this.read().days;
+    const state = this.read();
+    const days: unknown = state.days;
+    const ended = endedDays(state);
     if (!days || typeof days !== 'object') return {};
     const out: Record<number, DayProgress> = {};
     for (const [key, entry] of Object.entries(days)) {
@@ -312,7 +338,10 @@ export class GameStorage {
       if (!Array.isArray(found)) continue;
       const words = found.filter((w): w is string => typeof w === 'string');
       if (words.length === 0) continue;
-      out[Number(key)] = { sourceWord, found: words };
+      out[Number(key)] =
+        ended[Number(key)] === sourceWord
+          ? { sourceWord, found: words, ended: true }
+          : { sourceWord, found: words };
     }
     return out;
   }
@@ -337,7 +366,8 @@ export class GameStorage {
    * list is read as none found, and a stray value in one drops alone.
    */
   loadEndless(): EndlessState | 'lost' | null {
-    const saved: unknown = this.read().endless;
+    const state = this.read();
+    const saved: unknown = state.endless;
     if (saved === null || saved === undefined) return null;
     if (typeof saved !== 'object') return 'lost';
     const { sourceWord, found } = saved as {
@@ -347,12 +377,14 @@ export class GameStorage {
     if (typeof sourceWord !== 'string' || !SOURCE_WORD.test(sourceWord)) {
       return 'lost';
     }
-    return {
-      sourceWord,
-      found: Array.isArray(found)
-        ? found.filter((w): w is string => typeof w === 'string')
-        : [],
-    };
+    const words = Array.isArray(found)
+      ? found.filter((w): w is string => typeof w === 'string')
+      : [];
+    // Ended only with a find, as `endEndless` asks: a mark over a puzzle with
+    // none is a new deal that a tab from before it dealt.
+    return state.endlessEnded === sourceWord && words.length > 0
+      ? { sourceWord, found: words, ended: true }
+      : { sourceWord, found: words };
   }
 
   /**
@@ -383,8 +415,62 @@ export class GameStorage {
    */
   saveEndless(sourceWord: string, found: readonly string[]): void {
     const state = this.read();
+    // The ended puzzle takes no more finds. A new deal plays: another word,
+    // or the same word with nothing found, since an ended puzzle always has a
+    // find and Endless never takes one back. New puzzle can deal the ended
+    // puzzle's word again once its pool comes round.
+    if (
+      state.endlessEnded === sourceWord &&
+      state.endless?.sourceWord === sourceWord &&
+      found.length > 0
+    )
+      return;
+    if (state.endlessEnded !== undefined) delete state.endlessEnded;
     state.endless = { sourceWord, found: [...found] };
     this.write(state);
+  }
+
+  /**
+   * End a day's board (decided 10 December 2026): it takes no more finds, in
+   * this tab or any other, and its missing basket words show. Only after a
+   * first find, so a day with no words saved under this word stays as it is.
+   * Returns whether the day is ended.
+   */
+  endDay(dayIndex: number, sourceWord: string): boolean {
+    const state = this.read();
+    const day = state.days[dayIndex];
+    if (
+      day?.sourceWord !== sourceWord ||
+      !Array.isArray(day.found) ||
+      day.found.length === 0
+    )
+      return false;
+    state.ended = { ...endedDays(state), [dayIndex]: sourceWord };
+    this.write(state);
+    return true;
+  }
+
+  /** Whether a day's board was ended under this word. */
+  dayEnded(dayIndex: number, sourceWord: string): boolean {
+    return endedDays(this.read())[dayIndex] === sourceWord;
+  }
+
+  /**
+   * End the Endless puzzle in play, after a first find, as a day ends. New
+   * puzzle deals one that plays. Returns whether the puzzle is ended.
+   */
+  endEndless(sourceWord: string): boolean {
+    const state = this.read();
+    const saved = state.endless;
+    if (
+      saved?.sourceWord !== sourceWord ||
+      !Array.isArray(saved.found) ||
+      saved.found.length === 0
+    )
+      return false;
+    state.endlessEnded = sourceWord;
+    this.write(state);
+    return true;
   }
 
   /** The day's Peach rush, if one was played on this board. */
