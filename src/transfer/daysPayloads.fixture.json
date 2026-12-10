@@ -77,6 +77,33 @@
       },
       "json": "{\"v\":1,\"days\":{\"318\":{\"sourceWord\":\"favorite\",\"found\":[\"five\",\"rite\"]}}}",
       "text": "Peach of a Word days: eyJ2IjoxLCJkYXlzIjp7IjMxOCI6eyJzb3VyY2VXb3JkIjoiZmF2b3JpdGUiLCJmb3VuZCI6WyJmaXZlIiwicml0ZSJdfX19"
+    },
+    {
+      "name": "a day whose board was ended, beside one ended under another word",
+      "save": {
+        "version": 1,
+        "streak": {
+          "count": 0,
+          "lastClearedDayIndex": null
+        },
+        "days": {
+          "316": {
+            "sourceWord": "industry",
+            "found": ["dust", "rust"]
+          },
+          "317": {
+            "sourceWord": "forecast",
+            "found": ["cast"]
+          }
+        },
+        "endless": null,
+        "ended": {
+          "316": "lanterns",
+          "317": "forecast"
+        }
+      },
+      "json": "{\"v\":1,\"days\":{\"316\":{\"sourceWord\":\"industry\",\"found\":[\"dust\",\"rust\"]},\"317\":{\"sourceWord\":\"forecast\",\"found\":[\"cast\"],\"ended\":true}}}",
+      "text": "Peach of a Word days: eyJ2IjoxLCJkYXlzIjp7IjMxNiI6eyJzb3VyY2VXb3JkIjoiaW5kdXN0cnkiLCJmb3VuZCI6WyJkdXN0IiwicnVzdCJdfSwiMzE3Ijp7InNvdXJjZVdvcmQiOiJmb3JlY2FzdCIsImZvdW5kIjpbImNhc3QiXSwiZW5kZWQiOnRydWV9fX0"
     }
   ]
 }

@@ -85,6 +85,29 @@ describe('the days payload the page copies', () => {
     expect(read.days['318']!.found).toEqual(['five', 'rite']);
   });
 
+  /*
+   * A board ends only after a first find (decided 10 December 2026), so an
+   * ended day always has words. One with none, from a save made by hand, goes
+   * the way any empty day goes: not at all.
+   */
+  test('leaves out a day with no words, even one marked ended', () => {
+    const read = decode(
+      daysPayload(
+        saveHolding({
+          version: 1,
+          streak: { count: 0, lastClearedDayIndex: null },
+          days: {
+            317: { sourceWord: 'forecast', found: ['cast'] },
+            318: { sourceWord: 'favorite', found: [] },
+          },
+          ended: { 317: 'forecast', 318: 'favorite' },
+        }),
+      ),
+    ) as { days: Record<string, { ended?: boolean }> };
+    expect(Object.keys(read.days)).toEqual(['317']);
+    expect(read.days['317']!.ended).toBe(true);
+  });
+
   test('a save it cannot read is no days and no streak', () => {
     expect(decode(daysPayload(saveHolding('{not json')))).toEqual({
       v: 1,

@@ -387,6 +387,21 @@ export class GameStorage {
     this.write(state);
   }
 
+  /** End a day's board. Not built yet: its tests come first. */
+  endDay(_dayIndex: number, _sourceWord: string): boolean {
+    return false;
+  }
+
+  /** Whether a day's board was ended under this word. Not built yet. */
+  dayEnded(_dayIndex: number, _sourceWord: string): boolean {
+    return false;
+  }
+
+  /** End the Endless puzzle in play. Not built yet. */
+  endEndless(_sourceWord: string): boolean {
+    return false;
+  }
+
   /** The day's Peach rush, if one was played on this board. */
   loadRun(dayIndex: number, sourceWord: string): RunRecord | null {
     const run = readRun(this.read().runs?.[dayIndex]);
