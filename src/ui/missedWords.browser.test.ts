@@ -16,9 +16,9 @@ import { Game } from './Game.tsx';
 
 /**
  * Seeing what you missed, measured in a real browser with the game's own
- * stylesheet and fonts, at 390 by 664, the SE's 375 by 548 and 1280 by 800,
- * in cute light, cute dark and letterpress, at Default and Largest (decided
- * 10 December 2026):
+ * stylesheet and fonts, at 390 by 664, the SE's 375 by 548, 540 by 800, 820
+ * by 1180 and 1280 by 800, in cute light, cute dark and letterpress, at
+ * Default and Largest (decided 10 December 2026):
  *
  * - **The button is small and out of the way, and still easy to hit.** Its
  *   pill is drawn under the key, centred on the word list, and at Default
@@ -205,9 +205,14 @@ function pageEnds(): string[] {
   return [token('--paper'), token(foot)];
 }
 
+// The phones, then each of the tiles' wider bands at its narrowest, where
+// the tiles' letters are smallest for it: 540, the single column's floor,
+// and 820, the iPad Air upright and the two columns' first width. Then 1280.
 const CASES = [
   [390, 664],
   [375, 548],
+  [540, 800],
+  [820, 1180],
   [1280, 800],
 ] as const;
 
