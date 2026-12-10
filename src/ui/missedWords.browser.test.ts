@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, test } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { createElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
@@ -324,4 +324,78 @@ describe('seeing what you missed, on screen', () => {
             ).toBeLessThan(tileSize / 2);
           }
         });
+});
+
+/**
+ * The question with a player's own clicks and keys. jsdom has no `inert`, so
+ * only a browser shows whether the focus can reach Cancel, stay in the
+ * question, and come back to the button under a board that was inert while
+ * it asked.
+ */
+describe('the question, with real clicks and keys', () => {
+  const ask = () => document.querySelector<HTMLElement>('[role="alertdialog"]');
+
+  async function open(): Promise<HTMLElement> {
+    await page.viewport(390, 664);
+    mount(LOOKS[0], null);
+    await until(
+      () => document.querySelector('.board .case .sort')?.textContent,
+    );
+    await type('sea');
+    const button = await until(endButton);
+    await settled();
+    await userEvent.click(button);
+    return until(ask);
+  }
+
+  test('Cancel has the focus, and nothing around it is inert', async () => {
+    await open();
+    expect(document.activeElement?.textContent).toBe('Cancel');
+    expect(document.activeElement?.closest('[inert]')).toBeNull();
+  });
+
+  test('Tab and Shift+Tab go between its two buttons and never leave it', async () => {
+    const dialog = await open();
+    const seen: string[] = [];
+    for (const key of ['{Tab}', '{Tab}', '{Tab}']) {
+      await userEvent.keyboard(key);
+      expect(dialog.contains(document.activeElement), `after ${key}`).toBe(
+        true,
+      );
+      seen.push(document.activeElement?.textContent ?? '');
+    }
+    for (const key of ['{Shift>}{Tab}{/Shift}', '{Shift>}{Tab}{/Shift}']) {
+      await userEvent.keyboard(key);
+      expect(dialog.contains(document.activeElement), 'after Shift+Tab').toBe(
+        true,
+      );
+      seen.push(document.activeElement?.textContent ?? '');
+    }
+    expect(seen.map((t) => (t === 'Cancel' ? 'Cancel' : 'end'))).toEqual([
+      'end',
+      'Cancel',
+      'end',
+      'Cancel',
+      'end',
+    ]);
+  });
+
+  test('Cancel gives the focus back to the button', async () => {
+    await open();
+    const cancel = [...ask()!.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Cancel',
+    )!;
+    await userEvent.click(cancel);
+    await until(() => ask() === null);
+    await settled();
+    expect(document.activeElement).toBe(endButton());
+  });
+
+  test('Escape gives the focus back to the button', async () => {
+    await open();
+    await userEvent.keyboard('{Escape}');
+    await until(() => ask() === null);
+    await settled();
+    expect(document.activeElement).toBe(endButton());
+  });
 });
