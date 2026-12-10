@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { GameData } from '@/data/gameData.ts';
 import type { AudioEngine } from '@/audio/AudioEngine.ts';
 import { GameStorage } from '@/persistence/storage.ts';
@@ -454,18 +461,25 @@ export function Game({
   );
 
   // The question's answers. Ended: the missing words come into view. Not
-  // ended, as when the save refuses, or Cancel: the focus goes back.
+  // ended, as when the save refuses, or Cancel: the focus goes back to the
+  // button. That waits for the render that closes the question, since the
+  // board is inert while it asks and an inert button takes no focus.
   const { endBoard } = game;
+  const endAskBack = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (endAsk !== null) return;
+    const back = endAskBack.current;
+    endAskBack.current = null;
+    if (back?.isConnected) back.focus({ preventScroll: true });
+  }, [endAsk]);
   const missedAsked = useCallback(() => {
-    const back = endAsk;
-    setEndAsk(null);
     if (endBoard()) setEndedPulse((p) => p + 1);
-    else if (back?.isConnected) back.focus({ preventScroll: true });
+    else endAskBack.current = endAsk;
+    setEndAsk(null);
   }, [endAsk, endBoard]);
   const missedCancelled = useCallback(() => {
-    const back = endAsk;
+    endAskBack.current = endAsk;
     setEndAsk(null);
-    if (back?.isConnected) back.focus({ preventScroll: true });
   }, [endAsk]);
   // What the question calls the board: today's, an earlier day's on a page
   // left open past midnight, or the Endless puzzle.

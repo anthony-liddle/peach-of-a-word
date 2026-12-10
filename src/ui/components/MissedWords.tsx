@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
 import type { Theme } from '../useTheme.ts';
 import { MISSED_COPY, type EndingBoard } from '../themeCopy.ts';
 
@@ -29,10 +29,26 @@ export function MissedAsk({
   const headingId = useId();
   const msgId = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const askRef = useRef<HTMLDivElement>(null);
   const words = MISSED_COPY[theme];
+  // Tab and Shift+Tab go between the two buttons and never leave the
+  // question for the page behind it. Every press is moved here, not only the
+  // one at either end: Safari's plain Tab skips buttons, so from the first it
+  // would leave.
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== 'Tab') return;
+    const buttons = [
+      ...(askRef.current?.querySelectorAll<HTMLElement>('button') ?? []),
+    ];
+    if (buttons.length === 0) return;
+    e.preventDefault();
+    const at = buttons.indexOf(document.activeElement as HTMLElement);
+    const step = e.shiftKey ? -1 : 1;
+    buttons[(at + step + buttons.length) % buttons.length]?.focus();
+  };
   useEffect(() => {
     cancelRef.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
       onCancel();
@@ -43,11 +59,13 @@ export function MissedAsk({
   return (
     <div className="reveal-backdrop endask-backdrop">
       <div
+        ref={askRef}
         className="endask"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={headingId}
         aria-describedby={msgId}
+        onKeyDown={onKeyDown}
       >
         <h2 className="endask__title" id={headingId}>
           {words.title}
