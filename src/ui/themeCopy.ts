@@ -297,7 +297,7 @@ export const MISSED_COPY: Record<Theme, MissedCopy> = {
     body: (rank, board) =>
       `This will end ${ENDING_BOARD[board]}, so you can't come back to set more. You'll see every word in the set you haven't found. Your rank stays at ${rank}.`,
     heading: 'Left in the case',
-    well: 'The proof is pulled.',
+    well: 'The rest is shown.',
   },
 };
 

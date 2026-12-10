@@ -3015,11 +3015,10 @@ footer.colophon a {
 }
 
 /* The ended board's letters: plain letters in a row, not tiles, so nothing
-   on a board that takes no more finds looks like it can be tapped. Under half
-   the size of the tiles' letters at every width: 1.25rem, or 45 percent of
-   the width term that sizes the tiles' letters in each band, whichever is
-   smaller. Where the width sizes the tiles, Largest doesn't grow them, and it
-   doesn't grow these either. */
+   on a board that takes no more finds looks like it can be tapped. They're
+   text, so they keep text's rules: in rem, never smaller than the body text
+   and bigger at Largest as the page's text is. 1.25rem stays under the tiles'
+   letters at every width. */
 .ended-letters {
   display: flex;
   flex-wrap: wrap;
@@ -3030,20 +3029,10 @@ footer.colophon a {
 .ended-letters__letter {
   font-family: var(--font-display);
   font-weight: var(--tile-letter-weight);
-  font-size: min(1.25rem, 7.2vw);
+  font-size: 1.25rem;
   line-height: 1.2;
   color: var(--ink);
   text-transform: lowercase;
-}
-@media (33.75em <= width < 51.25em) {
-  .ended-letters__letter {
-    font-size: min(1.25rem, 3.15vw);
-  }
-}
-@media (51.25em <= width < 64em) {
-  .ended-letters__letter {
-    font-size: min(1.25rem, 1.8vw);
-  }
 }
 
 /* A missing basket word: an open mark, the word in the soft ink, a dashed
