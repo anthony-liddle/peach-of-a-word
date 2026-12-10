@@ -377,13 +377,14 @@ export class GameStorage {
     if (typeof sourceWord !== 'string' || !SOURCE_WORD.test(sourceWord)) {
       return 'lost';
     }
-    return {
-      sourceWord,
-      found: Array.isArray(found)
-        ? found.filter((w): w is string => typeof w === 'string')
-        : [],
-      ...(state.endlessEnded === sourceWord ? { ended: true } : {}),
-    };
+    const words = Array.isArray(found)
+      ? found.filter((w): w is string => typeof w === 'string')
+      : [];
+    // Ended only with a find, as `endEndless` asks: a mark over a puzzle with
+    // none is a new deal that a tab from before it dealt.
+    return state.endlessEnded === sourceWord && words.length > 0
+      ? { sourceWord, found: words, ended: true }
+      : { sourceWord, found: words };
   }
 
   /**
@@ -414,11 +415,14 @@ export class GameStorage {
    */
   saveEndless(sourceWord: string, found: readonly string[]): void {
     const state = this.read();
-    // The ended puzzle takes no more finds. Any other word is a new puzzle,
-    // which plays, even one whose word an ended puzzle had before.
+    // The ended puzzle takes no more finds. A new deal plays: another word,
+    // or the same word with nothing found, since an ended puzzle always has a
+    // find and Endless never takes one back. New puzzle can deal the ended
+    // puzzle's word again once its pool comes round.
     if (
       state.endlessEnded === sourceWord &&
-      state.endless?.sourceWord === sourceWord
+      state.endless?.sourceWord === sourceWord &&
+      found.length > 0
     )
       return;
     if (state.endlessEnded !== undefined) delete state.endlessEnded;
