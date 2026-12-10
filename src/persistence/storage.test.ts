@@ -624,6 +624,22 @@ describe('GameStorage, an ended Endless puzzle', () => {
     });
   });
 
+  it('plays a new deal of the same word: New puzzle saves it with nothing found', () => {
+    const storage = new GameStorage(fakeStore());
+    storage.saveEndless('absolute', ['lob']);
+    storage.endEndless('absolute');
+    storage.saveEndless('absolute', []);
+    expect(storage.loadEndless()).toEqual({
+      sourceWord: 'absolute',
+      found: [],
+    });
+    storage.saveEndless('absolute', ['bolt']);
+    expect(storage.loadEndless()).toEqual({
+      sourceWord: 'absolute',
+      found: ['bolt'],
+    });
+  });
+
   it('keeps the mark when a tab from before it saves the same puzzle', () => {
     const store = fakeStore();
     const storage = new GameStorage(store);
@@ -633,6 +649,21 @@ describe('GameStorage, an ended Endless puzzle', () => {
     old.endless = { sourceWord: 'absolute', found: ['lob', 'bolt'] };
     store.setItem(STORAGE_KEY, JSON.stringify(old));
     expect(new GameStorage(store).loadEndless()).toMatchObject({ ended: true });
+  });
+
+  it('reads the mark as nothing ended on a puzzle with nothing found', () => {
+    const store = fakeStore();
+    const storage = new GameStorage(store);
+    storage.saveEndless('absolute', ['lob']);
+    storage.endEndless('absolute');
+    // A tab from before it deals the same word again, and keeps the mark.
+    const old = JSON.parse(store.getItem(STORAGE_KEY)!);
+    old.endless = { sourceWord: 'absolute', found: [] };
+    store.setItem(STORAGE_KEY, JSON.stringify(old));
+    expect(new GameStorage(store).loadEndless()).toEqual({
+      sourceWord: 'absolute',
+      found: [],
+    });
   });
 
   it('leaves the days alone', () => {
