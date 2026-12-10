@@ -28,7 +28,9 @@ import { Game } from './Game.tsx';
  * - **The reveal comes into view,** above the key, with the focus on its
  *   heading and its first missing word on screen.
  * - **The ended board's letters are letters, not tiles:** no fill, no edge,
- *   no shadow, and less than half the size of the tiles' letters.
+ *   no shadow. They're text, so they keep text's rules: never smaller than
+ *   the body text, and bigger at Largest as the page's text is. And smaller
+ *   than the tiles' letters, at every width.
  */
 const BASKET = ['serenade', 'sea', 'near', 'dean', 'sane', 'read', 'dare'];
 
@@ -71,7 +73,7 @@ beforeAll(async () => {
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
-afterEach(() => {
+function unmount() {
   root?.unmount();
   host?.remove();
   root = null;
@@ -82,7 +84,8 @@ afterEach(() => {
   appearanceStore.set('system');
   localStorage.removeItem('e8-appearance');
   window.scrollTo(0, 0);
-});
+}
+afterEach(unmount);
 
 const LOOKS = [
   { look: 'cute light', theme: 'cute', dark: false },
@@ -206,8 +209,9 @@ function pageEnds(): string[] {
 }
 
 // The phones, then each of the tiles' wider bands at its narrowest, where
-// the tiles' letters are smallest for it: 540, the single column's floor,
-// and 820, the iPad Air upright and the two columns' first width. Then 1280.
+// the width makes the tiles' letters smallest: 540, the single column's
+// floor, and 820, the iPad Air upright and the two columns' first width.
+// Then 1280.
 const CASES = [
   [390, 664],
   [375, 548],
@@ -229,12 +233,6 @@ describe('seeing what you missed, on screen', () => {
           await type('sea');
           const button = await until(endButton);
           await settled();
-
-          // The tiles' letters, to measure the ended board's against.
-          const tileSize = parseFloat(
-            getComputedStyle(document.querySelector('.board .case .sort')!)
-              .fontSize,
-          );
 
           // The button: a 44 by 44 target at least, its pill inside it,
           // under the key, centred on the list.
@@ -323,12 +321,71 @@ describe('seeing what you missed, on screen', () => {
             expect(parseFloat(s.borderTopWidth), 'no edge').toBe(0);
             expect(parseFloat(s.borderBottomWidth), 'no edge').toBe(0);
             expect(s.boxShadow, 'no shadow').toBe('none');
-            expect(
-              parseFloat(s.fontSize),
-              'less than half the tiles',
-            ).toBeLessThan(tileSize / 2);
           }
         });
+});
+
+/**
+ * The ended board's letters are text, so they keep text's rules (decided 10
+ * December 2026): never smaller than the body text, and bigger at Largest by
+ * as much as the page's text is. They stay smaller than the tiles' letters.
+ * The same board is ended at Default and at Largest, and the two compared.
+ */
+describe('the ended letters, as text', () => {
+  async function ended(look: Look, size: 'largest' | null) {
+    mount(look, size);
+    const tile = await until(() =>
+      document.querySelector<HTMLElement>('.board .case .sort'),
+    );
+    await until(() => tile.textContent);
+    const tileSize = parseFloat(getComputedStyle(tile).fontSize);
+    await type('sea');
+    (await until(endButton)).click();
+    (
+      await until(() =>
+        [
+          ...document.querySelectorAll<HTMLButtonElement>(
+            '[role="alertdialog"] button',
+          ),
+        ].find((b) => WORDS.test(b.textContent?.trim() ?? '')),
+      )
+    ).click();
+    const letter = await until(() =>
+      document.querySelector<HTMLElement>(
+        '.board [role="group"][aria-label="The letters"] > *',
+      ),
+    );
+    await settled();
+    const sizes = {
+      letter: parseFloat(getComputedStyle(letter).fontSize),
+      body: parseFloat(getComputedStyle(document.body).fontSize),
+      tile: tileSize,
+    };
+    unmount();
+    return sizes;
+  }
+
+  for (const [w, h] of CASES)
+    for (const look of LOOKS)
+      test(`${w} wide, ${look.look}`, async () => {
+        await page.viewport(w, h);
+        const usual = await ended(look, null);
+        const largest = await ended(look, 'largest');
+        for (const [name, s] of [
+          ['Default', usual],
+          ['Largest', largest],
+        ] as const) {
+          expect(
+            s.letter,
+            `${name}: the body text or bigger`,
+          ).toBeGreaterThanOrEqual(s.body);
+          expect(s.letter, `${name}: under the tiles`).toBeLessThan(s.tile);
+        }
+        expect(
+          largest.letter / usual.letter,
+          'grown at Largest by as much as the body text',
+        ).toBeCloseTo(largest.body / usual.body, 2);
+      });
 });
 
 /**
