@@ -30,6 +30,12 @@ const rows = fixture.payloads.map(({ name, text, json }) => {
         `            (${day}, "${sourceWord}", ${swiftList(found)}),`,
     )
     .join('\n');
+  // The days the payload ends, in a list of their own, so each day keeps the
+  // shape the app's test reads.
+  const ended = Object.entries(body.days)
+    .filter(([, day]) => day.ended === true)
+    .map(([day]) => day)
+    .join(', ');
   const streak = body.streak
     ? `(count: ${body.streak.count}, lastClearedDayIndex: ${body.streak.lastClearedDayIndex})`
     : 'nil';
@@ -39,7 +45,8 @@ const rows = fixture.payloads.map(({ name, text, json }) => {
         streak: ${streak},
         days: [
 ${days}
-        ]
+        ],
+        ended: [${ended}]
     ),`;
 });
 
@@ -58,6 +65,7 @@ struct DaysPayloadVector: Sendable, CustomTestStringConvertible {
     let text: String
     let streak: (count: Int, lastClearedDayIndex: Int)?
     let days: [(Int, String, [String])]
+    let ended: [Int]
 
     var testDescription: String { name }
 }
