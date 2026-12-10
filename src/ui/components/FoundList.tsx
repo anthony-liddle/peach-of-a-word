@@ -1,4 +1,11 @@
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   classifyWord,
   findScore,
@@ -8,11 +15,12 @@ import {
 import { LADDER_RUNGS, RUNG_NAMES, type LadderRung } from '../rarity.ts';
 import { COSTUMES, type CostumeId } from '../costumes.ts';
 import type { Glint } from '../useGame.ts';
-import { copy } from '../themeCopy.ts';
+import { copy, MISSED_COPY, NOT_FOUND } from '../themeCopy.ts';
 import type { Theme } from '../useTheme.ts';
 import { Mark, type MarkCategory } from './Mark.tsx';
 import { TierMeter } from './TierMeter.tsx';
 import { OPENS_CARD_HINT } from '../cardHint.ts';
+import { MissedButton } from './MissedWords.tsx';
 
 interface Props {
   puzzle: Puzzle;
@@ -73,6 +81,23 @@ interface Props {
    * total shows either way. See useLengthCounts.
    */
   lengthCounts?: boolean;
+  /**
+   * The board was ended (decided 10 December 2026): its missing basket words
+   * show in a section of their own, above the key.
+   */
+  ended?: boolean;
+  /**
+   * The button under the key that ends the board, offered after a first find
+   * while a basket word is missing. Left out where the board can't end.
+   */
+  onEnd?: ((trigger: HTMLElement) => void) | undefined;
+  /** A missing word's card. */
+  onMissedTap?: (word: string, trigger: HTMLElement) => void;
+  /**
+   * Bumped as the board ends here, so the missing words come into view with
+   * the focus on their heading. Not on a reload, which ended nothing.
+   */
+  endedPulse?: number;
 }
 
 type Category = MarkCategory;
@@ -217,6 +242,10 @@ export function FoundList({
   costume = null,
   glint = null,
   lengthCounts = true,
+  ended = false,
+  onEnd,
+  onMissedTap,
+  endedPulse = 0,
 }: Props) {
   // The one classification pass. The grid below and the rung panels above are
   // both derived from it, so a word is never Rare in one readout and not the
@@ -275,6 +304,35 @@ export function FoundList({
       return next;
     });
 
+  // The basket words not found, once the board has ended: the peach of a
+  // word among them, and nothing from outside the basket. Longest first.
+  const missed = useMemo(() => {
+    if (!ended) return [];
+    const have = new Set(found);
+    return [...puzzle.commonWords]
+      .filter((w) => !have.has(w))
+      .sort((a, b) => b.length - a.length || a.localeCompare(b));
+  }, [ended, puzzle, found]);
+  const missedLengths = [
+    ...new Set(
+      missed.filter((w) => w !== puzzle.sourceWord).map((w) => w.length),
+    ),
+  ];
+  const offerEnd =
+    onEnd !== undefined && !ended && found.length > 0 && setFound < setTotal;
+
+  // As the board ends here: the section into view, as little as it takes and
+  // without a smooth scroll, then the focus on its heading.
+  const missedHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const heading = missedHeading.current;
+    if (endedPulse === 0 || !heading) return;
+    const section = heading.closest('section');
+    if (section && typeof section.scrollIntoView === 'function')
+      section.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    heading.focus({ preventScroll: true });
+  }, [endedPulse]);
+
   // Stable ids so each trigger can point at the panel it controls.
   const idBase = useId();
   const panelId = (rung: LadderRung) => `${idBase}-rung-${rung}`;
@@ -325,6 +383,39 @@ export function FoundList({
       </button>
     </li>
   );
+
+  /**
+   * A missing basket word: the open mark and the word in a dashed outline,
+   * and no points, since it earned none. Opens its card as a find does, and
+   * says "not found" where a find says its points.
+   */
+  const renderMissed = (word: string) => {
+    const peach = word === puzzle.sourceWord;
+    return (
+      <li key={word} className="found__word-item" role="listitem">
+        <button
+          type="button"
+          className={
+            'found__word found__word--missed' +
+            (peach ? ' found__word--missed-source' : '')
+          }
+          data-opens-card
+          aria-label={`${word}, ${peach ? PEACH_OF_A_WORD : copy(theme).keyOnPage}, ${NOT_FOUND}`}
+          aria-describedby={hintId}
+          onClick={(e) => {
+            e.currentTarget.focus();
+            onMissedTap?.(word, e.currentTarget);
+          }}
+        >
+          <span
+            className={peach ? 'mark mark--missed-source' : 'mark mark--missed'}
+            aria-hidden="true"
+          />
+          <span className="found__wordtext">{word}</span>
+        </button>
+      </li>
+    );
+  };
 
   return (
     <section className="found" aria-label="Words found">
@@ -474,6 +565,37 @@ export function FoundList({
         ))
       )}
 
+      {missed.length > 0 && (
+        <section className="missed" aria-labelledby={`${idBase}-missed`}>
+          <h3
+            className="missed__heading"
+            id={`${idBase}-missed`}
+            tabIndex={-1}
+            ref={missedHeading}
+          >
+            {MISSED_COPY[theme].heading}
+          </h3>
+          {missed.includes(puzzle.sourceWord) && (
+            <div className="missed__group">
+              <p className="missed__label">{PEACH_OF_A_WORD}</p>
+              <ul className="found__words">
+                {renderMissed(puzzle.sourceWord)}
+              </ul>
+            </div>
+          )}
+          {missedLengths.map((length) => (
+            <div className="missed__group" key={length}>
+              <p className="missed__label">{length} letters</p>
+              <ul className="found__words">
+                {missed
+                  .filter((w) => w.length === length && w !== puzzle.sourceWord)
+                  .map(renderMissed)}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
+
       {ladder && (
         <div className="legend" aria-hidden="true">
           <span className="legend__caption">Key</span>
@@ -488,8 +610,15 @@ export function FoundList({
           <span>
             <Mark category="source" costume={costume} /> {PEACH_OF_A_WORD}
           </span>
+          {missed.length > 0 && (
+            <span>
+              <span className="mark mark--missed" /> {NOT_FOUND}
+            </span>
+          )}
         </div>
       )}
+
+      {offerEnd && <MissedButton theme={theme} onClick={onEnd} />}
     </section>
   );
 }
