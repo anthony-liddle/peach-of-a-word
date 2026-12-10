@@ -251,3 +251,55 @@ export function tierName(theme: Theme, index: number): string {
   const names = TIER_NAMES[theme];
   return names[index] ?? names[names.length - 1]!;
 }
+
+/**
+ * Which board the question ends, named in it: today's daily, an earlier day's
+ * on a page left open past midnight, or an Endless puzzle.
+ */
+export type EndingBoard = 'today' | 'day' | 'puzzle';
+
+const ENDING_BOARD: Record<EndingBoard, string> = {
+  today: "today's game",
+  day: "this day's game",
+  puzzle: 'this puzzle',
+};
+
+/**
+ * Seeing what you missed (decided 10 December 2026): the words of the button
+ * under the key that ends a board, its question, and what an ended board
+ * shows.
+ */
+export interface MissedCopy {
+  /** The button under the key, and the question's way on. */
+  readonly button: string;
+  /** The question's title. */
+  readonly title: string;
+  /** The question's body: what ends first, then what shows, then the rank. */
+  readonly body: (rank: string, board: EndingBoard) => string;
+  /** The reveal's heading. */
+  readonly heading: string;
+  /** The well's line on an ended board. */
+  readonly well: string;
+}
+
+export const MISSED_COPY: Record<Theme, MissedCopy> = {
+  cute: {
+    button: 'Shake the tree',
+    title: 'Shake the tree?',
+    body: (rank, board) =>
+      `This will end ${ENDING_BOARD[board]}, so you can't come back to find more. You'll see every ${BASKET} word you haven't found. Your rank stays at ${rank}.`,
+    heading: 'Left on the tree',
+    well: "The tree's been shaken.",
+  },
+  letterpress: {
+    button: 'Show the rest',
+    title: 'Show the rest?',
+    body: (rank, board) =>
+      `This will end ${ENDING_BOARD[board]}, so you can't come back to set more. You'll see every word in the set you haven't found. Your rank stays at ${rank}.`,
+    heading: 'Left in the case',
+    well: 'The proof is pulled.',
+  },
+};
+
+/** A missing word's spoken end, and the key's entry for its open mark. */
+export const NOT_FOUND = 'not found';

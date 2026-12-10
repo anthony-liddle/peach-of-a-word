@@ -137,9 +137,24 @@ async function settled(): Promise<void> {
   );
 }
 
-function type(word: string) {
-  for (const key of [...word, 'Enter'])
+/**
+ * Each key, then a wait for the well to show it, as a player's keys come a
+ * render apart: sent in one go, Enter would submit before the letters land.
+ */
+async function type(word: string) {
+  const press = (key: string) =>
     window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  for (const [i, key] of [...word].entries()) {
+    press(key);
+    const typed = word.slice(0, i + 1);
+    await until(() =>
+      document
+        .querySelector('.board .stick')
+        ?.textContent?.toLowerCase()
+        .includes(typed),
+    );
+  }
+  press('Enter');
 }
 
 const WORDS = /^(Shake the tree|Show the rest)$/;
@@ -206,7 +221,7 @@ describe('seeing what you missed, on screen', () => {
           await until(
             () => document.querySelector('.board .case .sort')?.textContent,
           );
-          type('sea');
+          await type('sea');
           const button = await until(endButton);
           await settled();
 

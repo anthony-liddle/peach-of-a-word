@@ -183,6 +183,11 @@ export interface Slice {
   message: Message | null;
   announcement: Announcement;
   glint: Glint | null;
+  /**
+   * The board was ended (decided 10 December 2026): its missing basket words
+   * show, and it takes no more finds, by any way in.
+   */
+  ended: boolean;
 }
 
 export interface SlicePayload {
@@ -190,6 +195,8 @@ export interface SlicePayload {
   sourceEntry: SourceEntry | undefined;
   dayIndex: number | null;
   restoreFound: string[];
+  /** Ended before, as the save has it. */
+  ended?: boolean;
 }
 
 interface Game {
@@ -221,8 +228,10 @@ export type Action =
   | { type: 'CLOSE_REVEAL' }
   | { type: 'CLOSE_EDITION' }
   | { type: 'PREVIEW'; kind: string }
-  /** Today's basket as saved, with finds another tab made. */
-  | { type: 'SYNC_DAILY'; saved: readonly string[] };
+  /** Ends the board on show: it takes no more finds, and its missing words show. */
+  | { type: 'END_BOARD' }
+  /** Today's basket as saved, with finds another tab made, and its end. */
+  | { type: 'SYNC_DAILY'; saved: readonly string[]; ended: boolean };
 
 function shuffled<T>(items: readonly T[]): T[] {
   const out = [...items];
@@ -290,8 +299,21 @@ export function buildSlice(payload: SlicePayload): Slice {
     message: null,
     announcement: { body: { kind: 'plain', text: '' }, seq: 0 },
     glint: null,
+    ended: payload.ended ?? false,
   };
 }
+
+/** What an ended board refuses: anything that makes, moves or finds a word. */
+const ENDED_REFUSES: ReadonlySet<Action['type']> = new Set([
+  'ADD_TILE',
+  'ADD_LETTER',
+  'REMOVE_LAST',
+  'CLEAR',
+  'SHUFFLE',
+  'SUBMIT_RESULT',
+  'SUGGESTED',
+  'PREVIEW',
+]);
 
 function letterOf(slice: Slice, id: number): string {
   return slice.tiles[id]?.letter ?? '';
@@ -334,7 +356,13 @@ function messageForRejection(
 
 /** Gameplay actions, applied to whichever slice is active. */
 export function reduceSlice(slice: Slice, action: Action): Slice {
+  if (slice.ended && ENDED_REFUSES.has(action.type)) return slice;
   switch (action.type) {
+    case 'END_BOARD':
+      return slice.ended
+        ? slice
+        : { ...slice, ended: true, composing: [], message: null };
+
     // Starting a word ends the last one's message.
     //
     // The message and the composed word now share one slot: it renders inside
@@ -531,7 +559,10 @@ export function reduceSlice(slice: Slice, action: Action): Slice {
  * that adds nothing returns the same game, so the two tabs settle rather than
  * answer each other's saves.
  */
-function syncDaily(game: Game, saved: readonly string[]): Game {
+function syncDaily(game: Game, saved: readonly string[], ended: boolean): Game {
+  // Ended in another tab: this one ends too, with its list as it stands.
+  if (ended && !game.daily.ended)
+    game = { ...game, daily: reduceSlice(game.daily, { type: 'END_BOARD' }) };
   const d = game.daily;
   const known = saved.filter((w) => d.puzzle.validationWords.has(w));
   if (known.every((w) => d.foundSet.has(w))) return game;
@@ -563,7 +594,7 @@ function reduce(game: Game, action: Action): Game {
 
     // The daily's, whichever board is on show.
     case 'SYNC_DAILY':
-      return syncDaily(game, action.saved);
+      return syncDaily(game, action.saved, action.ended);
 
     default: {
       if (game.mode === 'endless') {
@@ -641,6 +672,12 @@ export interface GameApi {
    * and nothing is said or celebrated; the run said its own finds.
    */
   carry: (words: readonly string[]) => void;
+  /**
+   * End the board on show (decided 10 December 2026), once the save agrees:
+   * today's daily for every tab, or the Endless puzzle in play. Returns
+   * whether it ended. The save refuses a board with no find.
+   */
+  endBoard: () => boolean;
 }
 
 export function useGame(
@@ -671,11 +708,12 @@ export function useGame(
       sourceEntry: data.sourceEntry(word),
       dayIndex: idx,
       restoreFound: storage.loadDayProgress(idx, word),
+      ended: storage.dayEnded(idx, word),
     };
   }, [data, storage, openedOn]);
 
   const endlessPayload = useCallback(
-    (word: string, restoreFound: string[]): SlicePayload => ({
+    (word: string, restoreFound: string[], ended = false): SlicePayload => ({
       puzzle: createPuzzle(
         word,
         data.dictionary,
@@ -686,6 +724,7 @@ export function useGame(
       sourceEntry: data.sourceEntry(word),
       dayIndex: null,
       restoreFound,
+      ended,
     }),
     [data],
   );
@@ -704,7 +743,9 @@ export function useGame(
       !endlessMayShow(saved.sourceWord, words, openedOn, epoch);
     const endless =
       saved && !early
-        ? buildSlice(endlessPayload(saved.sourceWord, saved.found))
+        ? buildSlice(
+            endlessPayload(saved.sourceWord, saved.found, saved.ended === true),
+          )
         : null;
     // The board the player was on, the same day: Endless reopens if it was
     // the board in play today. A new day opens on the daily.
@@ -803,7 +844,11 @@ export function useGame(
       dailyFound,
       (w) => dailyWords.has(w),
     );
-    dispatch({ type: 'SYNC_DAILY', saved });
+    dispatch({
+      type: 'SYNC_DAILY',
+      saved,
+      ended: storage.dayEnded(dailyDayIndex, dailyWord),
+    });
   }, [dailyFound, dailyDayIndex, dailyWord, dailyWords, storage]);
 
   // Another tab saved: read today's basket again, so this tab's points, list
@@ -816,6 +861,7 @@ export function useGame(
       dispatch({
         type: 'SYNC_DAILY',
         saved: storage.loadDayProgress(dailyDayIndex, dailyWord),
+        ended: storage.dayEnded(dailyDayIndex, dailyWord),
       });
     const onStorage = (e: StorageEvent) => {
       if (e.key === STORAGE_KEY || e.key === null) reread();
@@ -883,12 +929,29 @@ export function useGame(
         [...dailyFound, ...words],
         (w) => dailyWords.has(w),
       );
-      dispatch({ type: 'SYNC_DAILY', saved });
+      dispatch({
+        type: 'SYNC_DAILY',
+        saved,
+        ended: storage.dayEnded(dailyDayIndex, dailyWord),
+      });
     },
     [dailyDayIndex, dailyWord, dailyFound, dailyWords, storage],
   );
 
+  // The save decides first, so a board ends here only as it ends for a
+  // reload and every other tab.
+  const onEndless = game.mode === 'endless' && game.endless !== null;
+  const endBoard = useCallback((): boolean => {
+    const ended = onEndless
+      ? endlessWord !== undefined && storage.endEndless(endlessWord)
+      : dailyDayIndex !== null && storage.endDay(dailyDayIndex, dailyWord);
+    if (ended) dispatch({ type: 'END_BOARD' });
+    return ended;
+  }, [onEndless, endlessWord, dailyDayIndex, dailyWord, storage]);
+
+  const activeEnded = active.ended;
   const submit = useCallback(() => {
+    if (activeEnded) return;
     const word = normalizeGuess(composedWord);
     const result = validateGuess(word, active.puzzle, active.foundSet);
     dispatch({ type: 'SUBMIT_RESULT', result });
@@ -908,7 +971,14 @@ export function useGame(
       setEditionPulse((p) => p + 1);
     } else if (result.isSourceWord) audio.playSource();
     else audio.playFound(result.word.length, result.rung);
-  }, [composedWord, active.puzzle, active.tier, active.foundSet, audio]);
+  }, [
+    activeEnded,
+    composedWord,
+    active.puzzle,
+    active.tier,
+    active.foundSet,
+    audio,
+  ]);
 
   /**
    * A first Endless puzzle, saying so when it stands in for a saved one that
@@ -996,5 +1066,6 @@ export function useGame(
     editionPulse,
     daily: game.daily,
     carry,
+    endBoard,
   };
 }

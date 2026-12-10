@@ -304,8 +304,17 @@ async function everyScreen(
   document.querySelector<HTMLButtonElement>('.start__play')!.click();
   await until(() => document.querySelector('.board .case .sort')?.textContent);
   await note('the board');
-  for (const key of [...'sea', 'Enter'])
+  // A first find, each key a render apart, as a player's come.
+  for (const [i, key] of [...'sea', 'Enter'].entries()) {
     window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    if (key !== 'Enter')
+      await until(() =>
+        document
+          .querySelector('.board .stick')
+          ?.textContent?.toLowerCase()
+          .includes('sea'.slice(0, i + 1)),
+      );
+  }
   await until(() => endButton('.found'));
   await note('a first find');
   endButton('.found')!.click();
