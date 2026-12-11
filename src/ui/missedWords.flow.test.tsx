@@ -250,8 +250,10 @@ describe('the question before the board ends', () => {
     expect(
       within(basket()).getByRole('heading', { name: 'Left in the case' }),
     ).toHaveFocus();
-    // The well's line answers the button's words.
-    expect(screen.getByText('The rest is shown.')).toBeInTheDocument();
+    // The well's line answers the button's words, in the set's own.
+    expect(
+      screen.getByText('The rest of the set is shown.'),
+    ).toBeInTheDocument();
   });
 });
 
