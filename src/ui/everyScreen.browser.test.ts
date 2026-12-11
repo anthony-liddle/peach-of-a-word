@@ -32,8 +32,10 @@ import { Game } from './Game.tsx';
  *   ready screen has them too.
  *
  * Both were in the pictures of 26 November and weren't caught (Antoine, on
- * #220's preview). The screens: the start, the board after Play, and the
- * run ready, going, paused, and going in another tab. A dialog's page is
+ * #220's preview). The screens: the start, the board after Play, the board
+ * after a first find with the button under the key, the board ended with its
+ * missing words shown (decided 10 December 2026), and the run ready, going,
+ * paused, and going in another tab. A dialog's page is
  * inert behind it by design, so the result and End's question aren't among
  * them.
  *
@@ -212,7 +214,7 @@ function covered(): string[] {
   const things = [
     ...new Set(
       document.querySelectorAll(
-        '.board .stick, .board .sort, .board button, .board .start__line, .board .runhead__clock',
+        '.board .stick, .board .sort, .board .ended-letters__letter, .board button, .board .start__line, .board .runhead__clock',
       ),
     ),
   ].filter(visible);
@@ -268,7 +270,20 @@ function drawnOver(): string[] {
 }
 
 type Screen =
-  'the start' | 'the board' | 'ready' | 'going' | 'paused' | 'in another tab';
+  | 'the start'
+  | 'the board'
+  | 'a first find'
+  | 'ended'
+  | 'ready'
+  | 'going'
+  | 'paused'
+  | 'in another tab';
+
+const ENDS = /^(Shake the tree|Show the rest)$/;
+const endButton = (within: string) =>
+  [...document.querySelectorAll<HTMLButtonElement>(`${within} button`)].find(
+    (b) => ENDS.test(b.textContent?.trim() ?? ''),
+  );
 
 /** Each screen, reached the way a player reaches it, read by `read`. */
 async function everyScreen(
@@ -289,6 +304,23 @@ async function everyScreen(
   document.querySelector<HTMLButtonElement>('.start__play')!.click();
   await until(() => document.querySelector('.board .case .sort')?.textContent);
   await note('the board');
+  // A first find, each key a render apart, as a player's come.
+  for (const [i, key] of [...'sea', 'Enter'].entries()) {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    if (key !== 'Enter')
+      await until(() =>
+        document
+          .querySelector('.board .stick')
+          ?.textContent?.toLowerCase()
+          .includes('sea'.slice(0, i + 1)),
+      );
+  }
+  await until(() => endButton('.found'));
+  await note('a first find');
+  endButton('.found')!.click();
+  (await until(() => endButton('[role="alertdialog"]'))).click();
+  await until(() => document.querySelector('.ended-letters'));
+  await note('ended');
   unmount();
   mount(look, size);
   (

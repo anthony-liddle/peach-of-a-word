@@ -2967,3 +2967,147 @@ footer.colophon a {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---- Seeing what you missed (decided 10 December 2026) ------------------ */
+
+/* The button under the key: a small pill in the soft ink, centred on the
+   list, so it stays out of the way. The button around it is the target, at
+   least 44 by 44, even where the pill is drawn smaller. */
+.missed-offer {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.5rem;
+}
+.missed-offer__button {
+  appearance: none;
+  background: none;
+  border: 0;
+  margin: 0;
+  padding: 0 0.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.missed-offer__pill {
+  display: inline-block;
+  padding: 0.15rem 0.75rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+.missed-offer__button:hover .missed-offer__pill {
+  background: var(--paper-edge);
+}
+.missed-offer__button:focus {
+  outline: none;
+}
+.missed-offer__button:focus-visible .missed-offer__pill {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* The ended board's letters: plain letters in a row, not tiles, so nothing
+   on a board that takes no more finds looks like it can be tapped. They're
+   text, so they keep text's rules: in rem, never smaller than the body text
+   and bigger at Largest as the page's text is. 1.25rem stays under the tiles'
+   letters at every width. */
+.ended-letters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0.75rem 0 0.25rem;
+}
+.ended-letters__letter {
+  font-family: var(--font-display);
+  font-weight: var(--tile-letter-weight);
+  font-size: 1.25rem;
+  line-height: 1.2;
+  color: var(--ink);
+  text-transform: lowercase;
+}
+
+/* A missing basket word: an open mark, the word in the soft ink, a dashed
+   outline, and no points. The open mark and the outline carry it without
+   colour, since a find and a missing word can't differ by colour alone. */
+.found__word--missed {
+  color: var(--ink-soft);
+  border: 1px dashed var(--ink-soft);
+  border-radius: 999px;
+  padding: 0 0.55em;
+}
+.found__word--missed-source {
+  font-style: italic;
+  font-weight: 600;
+}
+.mark--missed {
+  box-sizing: border-box;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: 1px;
+}
+.mark--missed-source {
+  width: 0.62em;
+  height: 0.5em;
+  background: var(--ink-soft);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2062%2050'%3E%3Cpath%20d='M3%2047V20l13%2014L31%2011l15%2023%2013-14v27z'%20fill='none'%20stroke='black'%20stroke-width='5'%20stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2062%2050'%3E%3Cpath%20d='M3%2047V20l13%2014L31%2011l15%2023%2013-14v27z'%20fill='none'%20stroke='black'%20stroke-width='5'%20stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+[data-theme='cute'] .mark--missed {
+  border: none;
+}
+[data-theme='cute'] .mark--missed::before {
+  content: '\2661'; /* an open heart, where a find has a filled one */
+  color: var(--ink-soft);
+}
+[data-theme='cute'] .mark--missed-source {
+  width: 1.05em;
+  height: 1.05em;
+  background: var(--ink-soft);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Cpath%20d='M50%2015c4-7%2013-8%2017-4-2%206-8%208-13%207z'%20fill='black'/%3E%3Cpath%20d='M50%2021c18%200%2030%2014%2030%2031%200%2020-14%2033-30%2033S20%2072%2020%2052c0-17%2012-31%2030-31z'%20fill='none'%20stroke='black'%20stroke-width='6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Cpath%20d='M50%2015c4-7%2013-8%2017-4-2%206-8%208-13%207z'%20fill='black'/%3E%3Cpath%20d='M50%2021c18%200%2030%2014%2030%2031%200%2020-14%2033-30%2033S20%2072%2020%2052c0-17%2012-31%2030-31z'%20fill='none'%20stroke='black'%20stroke-width='6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+[data-theme='cute'] .mark--missed-source::before {
+  content: none;
+}
+
+/* The missing words in a section of their own, above the key. It comes into
+   view with a little room above its heading. */
+.missed {
+  margin-top: 1.5rem;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--ink-soft);
+  scroll-margin-block: 1rem;
+}
+.missed__heading {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 0 0 0.4rem;
+  color: var(--ink);
+}
+.missed__heading:focus {
+  outline: none;
+}
+.missed__heading:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.missed__label {
+  margin: 0.7rem 0 0.3rem;
+  font-size: 0.875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
