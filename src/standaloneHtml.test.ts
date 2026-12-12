@@ -395,7 +395,17 @@ describe('privacy.html', () => {
       .parseFromString(html, 'text/html')
       .body.textContent!.replace(/\s+/g, ' ');
     expect(text).toContain('"How the words work" has two links');
-    expect(text).toContain('"Privacy policy", in the app\'s Settings');
+    // The review row, from 1.5: the App Store's page, outside the app.
+    expect(text).toContain(
+      '"Love the game? Leave a review", at the foot of the app\'s Settings, ' +
+        "opens the game's page in the App Store, outside the app, where you " +
+        'can write a review. Apple sees that as a visit to its App Store, the ' +
+        'same as if you had gone there yourself, and the app sends Apple nothing.',
+    );
+    expect(text).toContain(
+      'The last way out is "Privacy policy", also in the app\'s Settings',
+    );
+    expect(text).not.toContain('The other way out');
     expect(text).toContain('?from=app');
   });
 });
