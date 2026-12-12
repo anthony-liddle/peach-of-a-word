@@ -936,6 +936,24 @@ button {
 .sort:disabled::after {
   opacity: 0.32;
 }
+/* Without color-mix() (Safari before 16.2, Chrome before 111, Firefox
+   before 113) the two declarations above that use it are dropped where the
+   page is drawn: the face would go clear and the edge would take the letter's
+   colour, which could read as a tile still to tap. There the whole tile dims
+   as it did before, letter and all (Antoine, 11 December: iPhones that can't
+   update past iOS 15 still play in Safari 15). Placed after the rules above,
+   so it wins at equal specificity. */
+@supports not (background-color: color-mix(in srgb, red 32%, transparent)) {
+  .sort:disabled {
+    opacity: 0.32;
+    background: var(--paper-deep);
+    border-color: var(--tile-edge);
+    color: var(--ink-faint);
+  }
+  .sort:disabled::after {
+    opacity: 1;
+  }
+}
 
 /* ---- Controls ----------------------------------------------------------- */
 
