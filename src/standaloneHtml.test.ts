@@ -399,9 +399,12 @@ describe('privacy.html', () => {
     expect(text).toContain(
       '"Love the game? Leave a review", at the foot of the app\'s Settings, ' +
         "opens the game's page in the App Store, outside the app, where you " +
-        'can write a review. Apple sees that as a visit to its App Store, the ' +
-        'same as if you had gone there yourself, and the app sends Apple nothing.',
+        'can write a review. Apple sees a visit to that page, and the app ' +
+        'sends Apple nothing.',
     );
+    // The page says only what the app does. How Apple counts the visit is
+    // Apple's, so it doesn't claim the visit looks like any other.
+    expect(text).not.toContain('the same as if you had gone there yourself');
     expect(text).toContain(
       'The last way out is "Privacy policy", also in the app\'s Settings',
     );
