@@ -301,8 +301,12 @@ describe('a button the keyboard moved onto keeps its Space', () => {
     await userEvent.keyboard(' ');
     await settle();
     expect(audio.shuffles, 'shuffles').toBe(0);
-    expect(window.scrollY, 'Space on a link scrolls the page').toBeGreaterThan(
-      0,
+    // Waited for, not given a fixed time: on main's CI (12 December) WebKit
+    // hadn't scrolled yet 400 ms after Space. Nothing shuffling is still
+    // read after the fixed wait, since nothing can't be waited for.
+    await until(
+      () => window.scrollY > 0,
+      'Space on a link never scrolled the page',
     );
   });
 });
