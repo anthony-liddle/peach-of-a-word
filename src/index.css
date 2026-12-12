@@ -50,6 +50,9 @@
   --rule: #cabf9f;
   --tile-face: #f7f3e8;
   --tile-edge: #c9bd9c;
+  /* A placed tile's letter, whole over the tile's dimmed face (.sort:disabled):
+     --ink-faint toward the face, to 3.5:1 on it. */
+  --placed-letter: #817b6a;
   --good: #4b6a52; /* the "in the set" mark */
   --discovery: #3e5c7e; /* the rarity ladder: one ink-blue for every rung */
   /* No --deco-bloom here. The decoration layer is cute only (see
@@ -119,6 +122,7 @@
   --rule: #ffe0d2;
   --tile-face: #ffffff;
   --tile-edge: #ffd9c8;
+  --placed-letter: #9b7e6f; /* the app's, 3.3 to 3.6:1 on a placed face */
   --good: #c42e60; /* the "in the set" heart */
   --discovery: #6e4fb8; /* the rarity ladder: one purple for every rung, 5:1 (AA) */
   /* The decoration hue. Named for what it is rather than for a glyph it no
@@ -189,6 +193,7 @@
   --rule: #4a3229;
   --tile-face: #3b2720;
   --tile-edge: #5a3d31;
+  --placed-letter: #896c60; /* the app's, 3.3 to 3.5:1 on a placed face */
   --good: #ff8bae;
   --discovery: #c4b0ff;
   --deco-bloom: #8fd3b6;
@@ -916,12 +921,38 @@ button {
   }
 }
 .sort:disabled {
-  /* lifted out of the case and into the stick: an empty slot remains */
-  opacity: 0.32;
+  /* lifted out of the case and into the stick: an empty slot remains. Its
+     face and edge dim to 0.32 and its letter doesn't, so the letters already
+     used can be read back: --placed-letter is at 3:1 or more on the dimmed
+     face, and under half a live letter's ratio (fix 10 of the accessibility
+     report, as in the app). The dim is in the colours, since an opacity on
+     the tile would take the letter down with it. */
   box-shadow: none;
-  background: var(--paper-deep);
+  background: color-mix(in srgb, var(--paper-deep) 32%, transparent);
+  border-color: color-mix(in srgb, var(--tile-edge) 32%, transparent);
   cursor: default;
-  color: var(--ink-faint);
+  color: var(--placed-letter);
+}
+.sort:disabled::after {
+  opacity: 0.32;
+}
+/* Without color-mix() (Safari before 16.2, Chrome before 111, Firefox
+   before 113) the two declarations above that use it are dropped where the
+   page is drawn: the face would go clear and the edge would take the letter's
+   colour, which could read as a tile still to tap. There the whole tile dims
+   as it did before, letter and all (Antoine, 11 December: iPhones that can't
+   update past iOS 15 still play in Safari 15). Placed after the rules above,
+   so it wins at equal specificity. */
+@supports not (background-color: color-mix(in srgb, red 32%, transparent)) {
+  .sort:disabled {
+    opacity: 0.32;
+    background: var(--paper-deep);
+    border-color: var(--tile-edge);
+    color: var(--ink-faint);
+  }
+  .sort:disabled::after {
+    opacity: 1;
+  }
 }
 
 /* ---- Controls ----------------------------------------------------------- */

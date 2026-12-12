@@ -288,3 +288,156 @@ describe("the well's message in letterpress reads at 4.5:1", () => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+/**
+ * A placed tile: fix 10 of the accessibility report (vault,
+ * `reports/2026-11-25 Accessibility Labels.md`; Antoine, 25 November: lift it
+ * to 3:1 on iOS, and queue the web to match). The whole tile dimmed to 0.32,
+ * letter and all, so a player reading back the letters already used read them
+ * at 1.5 to 2:1. The letter is held at 3:1 on its face, and under half a live
+ * letter's ratio so the tile still reads as used, in every look, over each end
+ * of the page. Its face, its edge and letterpress's foot still dim to 0.32.
+ *
+ * Modelled from `.sort:disabled`, the only rule that draws a placed tile, as
+ * the browser composes it: an `opacity` dims the whole tile, letter and all,
+ * and a `color-mix(in srgb, var(--token) N%, transparent)` dims only what it
+ * paints.
+ */
+describe("a placed tile's letter reads at 3:1 on its face", () => {
+  const ruleOf = (sel: string) => {
+    const esc = sel.replace(/[.[\]$()+*?^|{}\\:]/g, '\\$&');
+    return css.match(new RegExp(`\\n${esc}\\s*\\{([^}]*)\\}`))?.[1];
+  };
+  const placed = () => {
+    const body = ruleOf('.sort:disabled');
+    if (!body) throw new Error('No .sort:disabled rule in index.css');
+    return body;
+  };
+  /** The product of a rule's `opacity`, 1 if it sets none. */
+  const opacity = (body: string | undefined) =>
+    Number(body?.match(/(?:^|[;\s])opacity:\s*([0-9.]+)/)?.[1] ?? 1);
+  /** A token a property paints, and at what alpha. */
+  const paint = (body: string, property: string) => {
+    const at = `(?:^|[;\\s])${property}:\\s*`;
+    const solid = body.match(new RegExp(`${at}var\\((--[\\w-]+)\\)\\s*;`));
+    if (solid) return { token: solid[1]!, alpha: 1 };
+    const mixed = body.match(
+      new RegExp(
+        `${at}color-mix\\(in srgb,\\s*var\\((--[\\w-]+)\\)\\s+([0-9.]+)%,\\s*transparent\\)`,
+      ),
+    );
+    if (mixed) return { token: mixed[1]!, alpha: Number(mixed[2]) / 100 };
+    return undefined;
+  };
+
+  /**
+   * The letter and the face, as drawn over `ground`: inside the tile the
+   * letter over its face, then the tile over the page at `whole`.
+   */
+  function compose(
+    letter: string,
+    letterAlpha: number,
+    face: string,
+    faceAlpha: number,
+    whole: number,
+    ground: string,
+  ): { letter: string; face: string } {
+    const ch = (h: string, i: number) => parseInt(h.slice(i, i + 2), 16);
+    const hexOf = (vs: number[]) =>
+      '#' + vs.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+    const at = [1, 3, 5];
+    const inside = letterAlpha + (1 - letterAlpha) * faceAlpha;
+    return {
+      face: hexOf(
+        at.map(
+          (i) =>
+            whole * faceAlpha * ch(face, i) +
+            (1 - whole * faceAlpha) * ch(ground, i),
+        ),
+      ),
+      letter: hexOf(
+        at.map(
+          (i) =>
+            whole *
+              (letterAlpha * ch(letter, i) +
+                (1 - letterAlpha) * faceAlpha * ch(face, i)) +
+            (1 - whole * inside) * ch(ground, i),
+        ),
+      ),
+    };
+  }
+
+  const looks = [
+    ['letterpress', letterpress, ['--paper']],
+    ['cute', (n: string) => hex('light', n), ['--paper', '--page-foot']],
+    ['Cocoa', (n: string) => hex('dark', n), ['--paper', '--page-foot']],
+  ] as const;
+  const cases = looks.flatMap(([look, read, grounds]) =>
+    grounds.map((ground) => [look, ground, read] as const),
+  );
+
+  function measure(read: (n: string) => string, ground: string) {
+    const body = placed();
+    const letter = paint(body, 'color');
+    const face = paint(body, 'background(?:-color)?');
+    if (!letter) throw new Error('A placed letter is not painted from a token');
+    if (!face) throw new Error('A placed face is not painted from a token');
+    const drawn = compose(
+      read(letter.token),
+      letter.alpha,
+      read(face.token),
+      face.alpha,
+      opacity(body),
+      read(ground),
+    );
+    return {
+      ratio: contrast(drawn.letter, drawn.face),
+      said: `${letter.token} at ${letter.alpha} on ${face.token} at ${face.alpha}, the tile at ${opacity(body)}, over ${ground}`,
+    };
+  }
+
+  test.each(cases)('at 3:1 or more, in %s over %s', (_, ground, read) => {
+    const { ratio, said } = measure(read, ground);
+    expect(ratio, `${said}: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+  });
+
+  test.each(cases)(
+    "under half a live letter's, in %s over %s",
+    (_, ground, read) => {
+      const live = paint(ruleOf('.sort') ?? '', 'color');
+      expect(live?.token).toBe('--ink');
+      const half = contrast(read(live!.token), read('--tile-face')) / 2;
+      const { ratio, said } = measure(read, ground);
+      expect(
+        ratio,
+        `${said}: ${ratio.toFixed(2)}:1, past ${half.toFixed(2)}`,
+      ).toBeLessThanOrEqual(half);
+    },
+  );
+
+  test('its face, its edge and its foot still dim to 0.32', () => {
+    const body = placed();
+    const whole = opacity(body);
+    const face = paint(body, 'background(?:-color)?');
+    const edge = paint(body, 'border-color');
+    expect(whole * (face?.alpha ?? 1)).toBeCloseTo(0.32, 5);
+    expect(whole * (edge?.alpha ?? 1)).toBeCloseTo(0.32, 5);
+    expect(whole * opacity(ruleOf('.sort:disabled::after'))).toBeCloseTo(
+      0.32,
+      5,
+    );
+  });
+
+  test('.sort:disabled is the only rule that draws a placed tile', () => {
+    const selectors = [...css.matchAll(/([^{}]*)\{/g)]
+      .flatMap((m) => m[1]!.split(','))
+      .map((s) => s.trim())
+      .filter((s) => /\.sort\b[^\s]*:disabled/.test(s))
+      .filter((s) => !/:not\(:disabled\)/.test(s));
+    expect(
+      selectors.filter(
+        (s) => s !== '.sort:disabled' && s !== '.sort:disabled::after',
+      ),
+    ).toEqual([]);
+  });
+});
