@@ -5,10 +5,10 @@ import { describe, expect, it } from 'vitest';
 /*
  * What the support page says about flagging, held to what the game can flag.
  *
- * While the flag is hidden (Antoine, 24 November), the page doesn't send
- * anyone to it: Get in Touch is its line from before the flag, which sends a
- * word that should or shouldn't count to the address. Antoine's line for the
- * flag (22 November, with "should or" from step 3) comes back with the flag.
+ * The website's flag stays hidden (Antoine, 24 November), and the iOS app's
+ * comes with 1.6 (12 December), so Get in Touch brings back Antoine's line for
+ * the flag (22 November, with "should or" from step 3), saying "in the app"
+ * (13 December). Since #212 it names Anthony.
  */
 
 const html = readFileSync(
@@ -22,10 +22,10 @@ const text = html
   .replace(/\s+/g, ' ')
   .replace(/ ([.,])/g, '$1');
 
-describe('the support page while the flag is hidden', () => {
-  it('sends a word that should or should not count to the address, as before the flag', () => {
+describe("the support page with the app's flag", () => {
+  it("sends a word that should or shouldn't count, or a wrong definition, to the app's flag", () => {
     expect(text).toContain(
-      'Something broken, a word you think should or should not count, or anything else: write to Anthony at anthony@anthonyliddle.dev.',
+      "A word that should or shouldn't count, or a definition that's wrong: flag it in the app, and it reaches Anthony with nothing about you. Something broken, or anything else: write to Anthony at anthony@anthonyliddle.dev.",
     );
   });
 
@@ -35,8 +35,8 @@ describe('the support page while the flag is hidden', () => {
     expect(text).not.toMatch(/Antoine/);
   });
 
-  it("doesn't send anyone to a flag the game doesn't show", () => {
+  it("names no flag but the app's, since the website's is hidden", () => {
     expect(text).not.toMatch(/flag it in the game/i);
-    expect(text).not.toMatch(/\bflag/i);
+    expect(text.match(/\bflag/gi)).toHaveLength(1);
   });
 });
