@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { GameData } from '@/data/gameData.ts';
 import type { AudioEngine } from '@/audio/AudioEngine.ts';
 import { GameStorage } from '@/persistence/storage.ts';
@@ -12,7 +19,7 @@ import {
 } from './useGame.ts';
 import { useTheme } from './useTheme.ts';
 import { useLengthCounts } from './useLengthCounts.ts';
-import { copy } from './themeCopy.ts';
+import { copy, crownName, MISSED_COPY, tierName } from './themeCopy.ts';
 import { boardCostume } from './costumes.ts';
 import { applyFavicon } from './favicon.ts';
 import { useWideBoard } from './useWideBoard.ts';
@@ -35,7 +42,8 @@ import { Controls } from './components/Controls.tsx';
 import { SettingsMenu } from './components/SettingsMenu.tsx';
 import { useGlobalKeys } from './useGlobalKeys.ts';
 import { useDefinitions } from './useDefinitions.ts';
-import { classifyWord } from '@/engine/index.ts';
+import { classifyWord, dayIndex, STORAGE_EPOCH } from '@/engine/index.ts';
+import { MissedAsk } from './components/MissedWords.tsx';
 import { FlagsContext, type FlagsUI } from '@/flags/context.ts';
 import { deviceFlags } from '@/flags/device.ts';
 import type { Board } from '@/flags/flags.ts';
@@ -211,6 +219,15 @@ export function Game({
   // global key handler can stand down while it is up (the same precedent as the
   // reveal), and so focus can return to the trigger on close.
   const [howOpen, setHowOpen] = useState(false);
+  // Seeing what you missed: the question, open over the button it came from,
+  // which Cancel gives the focus back to.
+  const [endAsk, setEndAsk] = useState<HTMLElement | null>(null);
+  // Bumped as the board ends here, so the list brings the missing words into
+  // view with the focus on their heading.
+  const [endedPulse, setEndedPulse] = useState(0);
+  // A missing peach of a word's card: the peach's own card, with no Share,
+  // since there's no find to share.
+  const [missedPeach, setMissedPeach] = useState<HTMLElement | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Dev only: the card probe's target, read once from the URL. See
@@ -359,7 +376,10 @@ export function Game({
       suggesting !== null ||
       view === 'run' ||
       startUp ||
-      asking !== null,
+      asking !== null ||
+      endAsk !== null ||
+      missedPeach !== null ||
+      state.ended,
     tilesRef,
   );
 
@@ -415,6 +435,60 @@ export function Game({
   );
 
   const closeQuiet = useCallback(() => setQuiet(null), []);
+
+  // A missing word's card: a find's own card, or the peach of a word's with
+  // no Share.
+  const onMissedTap = useCallback(
+    (word: string, trigger: HTMLElement) => {
+      if (word === state.puzzle.sourceWord) {
+        setMissedPeach(trigger);
+        return;
+      }
+      setQuiet({
+        word,
+        category: 'set',
+        status: 'loading',
+        definition: null,
+        trigger,
+      });
+      void getDefinition(word).then((definition) => {
+        setQuiet((q) =>
+          q && q.word === word ? { ...q, status: 'ready', definition } : q,
+        );
+      });
+    },
+    [state.puzzle, getDefinition],
+  );
+
+  // The question's answers. Ended: the missing words come into view. Not
+  // ended, as when the save refuses, or Cancel: the focus goes back to the
+  // button. That waits for the render that closes the question, since the
+  // board is inert while it asks and an inert button takes no focus.
+  const { endBoard } = game;
+  const endAskBack = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (endAsk !== null) return;
+    const back = endAskBack.current;
+    endAskBack.current = null;
+    if (back?.isConnected) back.focus({ preventScroll: true });
+  }, [endAsk]);
+  const missedAsked = useCallback(() => {
+    if (endBoard()) setEndedPulse((p) => p + 1);
+    else endAskBack.current = endAsk;
+    setEndAsk(null);
+  }, [endAsk, endBoard]);
+  const missedCancelled = useCallback(() => {
+    endAskBack.current = endAsk;
+    setEndAsk(null);
+  }, [endAsk]);
+  // What the question calls the board: today's, an earlier day's on a page
+  // left open past midnight, or the Endless puzzle.
+  const endingBoard =
+    state.mode === 'endless'
+      ? 'puzzle'
+      : state.dayIndex === dayIndex(new Date(), STORAGE_EPOCH)
+        ? 'today'
+        : 'day';
 
   // The clock running out, or End, opens the result.
   const lastRunPhase = useRef(runPhase);
@@ -575,6 +649,30 @@ export function Game({
     };
   }, [game.state.tiles, game.state.rackOrder]);
 
+  // The ended board's well: its line, and no action reaches the basket.
+  const endedBoard = useMemo<PlayApi>(() => {
+    const none = () => {};
+    return {
+      state: {
+        tiles: game.state.tiles,
+        rackOrder: game.state.rackOrder,
+        composing: [],
+        message: {
+          body: { kind: 'plain', text: MISSED_COPY[theme].well },
+          tone: 'info',
+        },
+        revealOpen: false,
+      },
+      composedWord: '',
+      addTile: none,
+      addLetter: none,
+      removeLast: none,
+      clear: none,
+      shuffle: none,
+      submit: none,
+    };
+  }, [game.state.tiles, game.state.rackOrder, theme]);
+
   // One Share, built once, wherever it is offered: the found list, and the two
   // cards that open for the big finds, quiet on a card under its own button.
   // The same props everywhere, so the text a card copies is the list's at that
@@ -695,7 +793,7 @@ export function Game({
             onAskEnd={askEnd}
           />
         ) : (
-          <div className="board">
+          <div className="board" inert={endAsk !== null}>
             <div className="play">
               {/* Narrow widths only: the meter sits above the well, the way the app
               has it. At two-column widths it stays in the glossary in the right
@@ -726,7 +824,25 @@ export function Game({
                   />
                 )
               )}
-              {startUp ? (
+              {state.ended ? (
+                <>
+                  <ComposingStick game={endedBoard} />
+                  {/* The letters as letters, not tiles: nothing on a board
+                      that takes no more finds should look like it can be
+                      tapped, and no controls under them. */}
+                  <div
+                    className="ended-letters"
+                    role="group"
+                    aria-label="The letters"
+                  >
+                    {state.rackOrder.map((id) => (
+                      <span key={id} className="ended-letters__letter">
+                        {state.tiles[id]?.letter}
+                      </span>
+                    ))}
+                  </div>
+                </>
+              ) : startUp ? (
                 <>
                   <ComposingStick game={waitingBoard} />
                   {/* The tiles, blank and out of reach, where the board's
@@ -761,6 +877,10 @@ export function Game({
               showTier={wide}
               onWordTap={onWordTap}
               summaryExtra={share()}
+              ended={state.ended}
+              onEnd={startUp ? undefined : setEndAsk}
+              onMissedTap={onMissedTap}
+              endedPulse={endedPulse}
             />
 
             {/* Two-column widths only: the completion card lands over the top of
@@ -865,6 +985,32 @@ export function Game({
             onClose={closeQuiet}
           />
         ) : null}
+
+        {endAsk && (
+          <MissedAsk
+            theme={theme}
+            rank={
+              state.tier.setFound >= state.tier.setTotal
+                ? crownName(theme)
+                : tierName(theme, state.tier.index)
+            }
+            board={endingBoard}
+            onEnd={missedAsked}
+            onCancel={missedCancelled}
+          />
+        )}
+        {missedPeach && (
+          <Reveal
+            register="crown"
+            theme={theme}
+            word={state.puzzle.sourceWord}
+            entry={state.sourceEntry}
+            costume={costume}
+            closeLabel="Close"
+            returnFocusTo={missedPeach}
+            onClose={() => setMissedPeach(null)}
+          />
+        )}
 
         {howOpen && <HowItWorks onClose={closeHow} />}
 
