@@ -5,14 +5,16 @@ import { describe, expect, it } from 'vitest';
 /*
  * What the privacy page says about flagging, held to what the game does.
  *
- * WHILE THE FLAG IS HIDDEN (Antoine, 24 November) the website neither shows a
- * flag nor sends one, so the page says nothing about flagging anywhere, the
- * key `e8-flags` included: the game writes nothing under it while flagging is
- * off (`flagHidden.flow.test.tsx`). The Hosting sentence stays, without "flags
- * included".
+ * FROM THE IOS APP'S 1.6, the app has the flag and the website doesn't
+ * (Antoine, 12 December 2026). So the page says what the app's flag sends,
+ * that it carries nothing about you, how long it's kept and how to take one
+ * back, and says nothing about a flag from the website: no Endless, and no
+ * key `e8-flags`, since the game writes nothing under it while the website's
+ * flag is off (`flagHidden.flow.test.tsx`). The lines are Antoine's of 22 and
+ * 23 November (web #208 to #210), made the app's alone.
  *
- * Turning flagging back on brings back the text Antoine approved for it (22
- * and 23 November; web #208 to #210), and these tests with it.
+ * Until 1.6 the page said nothing about flagging anywhere (24 November).
+ * Turning the website's flag back on brings back its own lines.
  */
 
 const html = readFileSync(
@@ -29,11 +31,24 @@ const text = html
   .replace(/\s+/g, ' ')
   .replace(/ ([.,])/g, '$1');
 
-describe('the privacy page while flagging is off', () => {
-  it('has no Flagging a Word section, and says nothing about flagging anywhere', () => {
-    expect(text).not.toContain('Flagging a Word');
-    expect(text).not.toContain('Upstash');
-    expect(html).not.toMatch(/flag/i);
+describe("the privacy page with the app's flag on and the website's off", () => {
+  it("says what the app's flag sends, and that it carries nothing about you", () => {
+    expect(html).toMatch(/<h2>The iOS App Sends Only What You Flag<\/h2>/);
+    expect(html).toMatch(/<h2>Flagging a Word<\/h2>/);
+    expect(text).not.toContain('The iOS App Sends Nothing');
+    expect(text).not.toContain('The app never reaches the internet on its own');
+    expect(text).toContain(
+      "Each word's card in the iOS app has a flag. Use it to say a word isn't real, is offensive, has a wrong or missing definition, or is rarer or more common than the game says. When the game refuses a word, a flag beside the refusal suggests it for the dictionary. A flag sends the word, its board's day, your reason, that it came from the app, which version sent it, and a random ID made for that flag alone. The server adds the day it arrived. The flag itself carries nothing about you. Flags are kept for 60 days and read by hand, and for those 60 days you can take one back from Your flags, in Settings.",
+    );
+    expect(text).toContain(
+      'Upstash, a database service, stores flags for the game. It may process them in the United States or elsewhere, and its terms let it use them to improve its service.',
+    );
+  });
+
+  it('says nothing about a flag from the website', () => {
+    expect(text).not.toMatch(/Endless/);
+    expect(text).not.toContain('or the website');
+    expect(html).not.toContain('e8-flags');
   });
 
   it('names the keys a browser keeps without e8-flags, with no copy anywhere else', () => {
@@ -42,9 +57,21 @@ describe('the privacy page while flagging is off', () => {
     );
   });
 
-  it('says Vercel sees the IP address of every request, and never suggests it acts only for the game', () => {
+  it("says the app's other ways out, and what deleting it deletes", () => {
     expect(text).toContain(
-      'Vercel hosts the site. Like any web host, it sees the IP address of every request, and keeps request logs that it uses for its own purposes under its own privacy notice. Peach of a Word itself never stores your address.',
+      'Nothing you do in the game leaves your phone unless you share it or flag a word.',
+    );
+    expect(text).toContain(
+      'The app reaches the internet for one thing: a word you flag, which it sends to this website, as Flagging a Word says below.',
+    );
+    expect(text).toContain(
+      "Deleting the app deletes them, along with its list of the words you've flagged.",
+    );
+  });
+
+  it('says Vercel sees the IP address of every request, flags included, and never suggests it acts only for the game', () => {
+    expect(text).toContain(
+      'Vercel hosts the site. Like any web host, it sees the IP address of every request, flags included, and keeps request logs that it uses for its own purposes under its own privacy notice. Peach of a Word itself never stores your address.',
     );
     expect(html).toMatch(
       /<a\s+href="https:\/\/vercel\.com\/legal\/privacy-notice"\s*>privacy notice<\/a\s*>/,
@@ -55,18 +82,18 @@ describe('the privacy page while flagging is off', () => {
     expect(text).not.toMatch(/processor|on our behalf/i);
   });
 
-  it('says in its description and its opening that no server holds anything about you', () => {
+  it('says in its description and its opening that a server keeps only a word you flag', () => {
     expect(html).toContain(
-      'content="What Peach of a Word collects: nothing in the iOS app, and aggregate page views on the website."',
+      'content="What Peach of a Word collects: the words you flag, with nothing about you, and aggregate page views on the website."',
     );
     expect(text).toContain(
-      'No server anywhere holds anything about you. There are two versions,',
+      'No server anywhere holds anything about you. The one thing a server keeps is a word you flag, with nothing about you. There are two versions,',
     );
   });
 
   it('says nothing that identifies anyone is collected from children', () => {
     expect(text).toContain(
-      'Nothing that identifies anyone is collected, children included, so there is nothing held about a child to ask about or to have deleted.',
+      'Nothing that identifies anyone is collected, children included. A flag carries a word and its day, so there is nothing held about a child to ask about or to have deleted.',
     );
   });
 });
