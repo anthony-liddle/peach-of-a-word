@@ -411,6 +411,15 @@ describe('privacy.html', () => {
     expect(text).not.toContain('The other way out');
     expect(text).toContain('?from=app');
   });
+
+  test('says when it last changed: the day 1.5 came out with its review row', () => {
+    visit('/privacy');
+    // 1.5 was released on 13 December 2026 (Antoine), and with it the review
+    // row this page now names.
+    expect(document.querySelector('.updated')).toHaveTextContent(
+      /^Last updated 13 December 2026$/,
+    );
+  });
 });
 
 /**
