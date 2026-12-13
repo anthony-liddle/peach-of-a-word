@@ -6,7 +6,7 @@
     <title>Privacy | Peach of a Word</title>
     <meta
       name="description"
-      content="What Peach of a Word collects: nothing in the iOS app, and aggregate page views on the website."
+      content="What Peach of a Word collects: the words you flag, with nothing about you, and aggregate page views on the website."
     />
     <!-- Icons: the tab icon follows the theme, same contract as index.html.
          The default is the cute peach, the default theme, so a fresh visitor
@@ -200,30 +200,32 @@
 
       <p class="lede">
         Peach of a Word has no accounts or sign-in, and no advertising. No
-        server anywhere holds anything about you. There are two versions, the
+        server anywhere holds anything about you. The one thing a server keeps
+        is a word you flag, with nothing about you. There are two versions, the
         iOS app and the website at peachofaword.com, and they work differently,
         so this page takes them one at a time.
       </p>
 
-      <h2>The iOS App Sends Nothing</h2>
+      <h2>The iOS App Sends Only What You Flag</h2>
       <p>
-        Nothing you do in the game leaves your phone unless you share it. There
-        is no analytics, advertising or tracking code in it, no crash reporter,
-        and no advertising identifier. Its one library, Soundscape, plays the
-        game's sounds and sends nothing anywhere. The game's author wrote it,
-        and the projects it draws on are credited under Licences, in the app's
-        Settings.
+        Nothing you do in the game leaves your phone unless you share it or flag
+        a word. There is no analytics, advertising or tracking code in it, no
+        crash reporter, and no advertising identifier. Its one library,
+        Soundscape, plays the game's sounds and sends nothing anywhere. The
+        game's author wrote it, and the projects it draws on are credited under
+        Licences, in the app's Settings.
       </p>
       <p>
-        The app never reaches the internet on its own. "How the words work" has
-        two links, to the ENABLE and SCOWL pages, and tapping one opens that
-        page in Safari (or your default browser), outside the app. Those sites
-        see an ordinary visit, the same as if you had opened them yourself. The
-        app sends them nothing. The other way out is "Privacy policy", in the
-        app's Settings: it opens this page, from peachofaword.com, in a Safari
-        view inside the app. That's a visit to this website. Its address ends in
-        ?from=app, which only hides the link back to the game at the foot of
-        this page.
+        The app reaches the internet for one thing: a word you flag, which it
+        sends to this website, as Flagging a Word says below. "How the words
+        work" has two links, to the ENABLE and SCOWL pages, and tapping one
+        opens that page in Safari (or your default browser), outside the app.
+        Those sites see an ordinary visit, the same as if you had opened them
+        yourself. The app sends them nothing. The other way out is "Privacy
+        policy", in the app's Settings: it opens this page, from
+        peachofaword.com, in a Safari view inside the app. That's a visit to
+        this website. Its address ends in ?from=app, which only hides the link
+        back to the game at the foot of this page.
       </p>
       <ul>
         <li>
@@ -232,7 +234,8 @@
         </li>
         <li>
           Your found words, your streak and your settings are stored on your own
-          device. They are never sent anywhere. Deleting the app deletes them.
+          device. They are never sent anywhere. Deleting the app deletes them,
+          along with its list of the words you've flagged.
         </li>
         <li>
           The daily reminder, if you turn it on in Settings, is a notification
@@ -275,10 +278,28 @@
       </p>
       <p>
         Vercel hosts the site. Like any web host, it sees the IP address of
-        every request, and keeps request logs that it uses for its own purposes
-        under its own
+        every request, flags included, and keeps request logs that it uses for
+        its own purposes under its own
         <a href="https://vercel.com/legal/privacy-notice">privacy notice</a>.
         Peach of a Word itself never stores your address.
+      </p>
+
+      <h2>Flagging a Word</h2>
+      <p>
+        Each word's card in the iOS app has a flag. Use it to say a word isn't
+        real, is offensive, has a wrong or missing definition, or is rarer or
+        more common than the game says. When the game refuses a word, a flag
+        beside the refusal suggests it for the dictionary. A flag sends the
+        word, its board's day, your reason, that it came from the app, which
+        version sent it, and a random ID made for that flag alone. The server
+        adds the day it arrived. The flag itself carries nothing about you.
+        Flags are kept for 60 days and read by hand, and for those 60 days you
+        can take one back from Your flags, in Settings.
+      </p>
+      <p>
+        Upstash, a database service, stores flags for the game. It may process
+        them in the United States or elsewhere, and its terms let it use them to
+        improve its service.
       </p>
 
       <h2>What Neither One Collects</h2>
@@ -293,8 +314,9 @@
 
       <h2>Children</h2>
       <p>
-        Nothing that identifies anyone is collected, children included, so there
-        is nothing held about a child to ask about or to have deleted.
+        Nothing that identifies anyone is collected, children included. A flag
+        carries a word and its day, so there is nothing held about a child to
+        ask about or to have deleted.
       </p>
 
       <h2>Changes and Questions</h2>
