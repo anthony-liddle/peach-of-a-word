@@ -73,7 +73,7 @@ describe('the flag on a card', () => {
     expect(screen.queryByRole('button', { name: 'Flag this word' })).toBeNull();
   });
 
-  it('opens the picker: the title, three groups for a found word, the short line, Cancel', () => {
+  it('opens the picker: the title, three groups for a found word, then Cancel', () => {
     card(harness().ui);
     fireEvent.click(flagButton());
     const p = picker();
@@ -92,11 +92,10 @@ describe('the flag on a card', () => {
       "It's more common than Uncommon",
       'Cancel',
     ]);
-    expect(
-      within(p).getByText(
-        'Sends the word, its day and your reason. Nothing about you.',
-      ),
-    ).toBeInTheDocument();
+    // The privacy page says what a flag sends, and the picker doesn't
+    // repeat it (Antoine, 13 December 2026, as the app's picker).
+    expect(p).not.toHaveTextContent(/Sends the|about you/);
+    expect(p).not.toHaveAttribute('aria-describedby');
   });
 
   it('gives the peach card no grade', () => {
@@ -177,18 +176,14 @@ describe('the flag on a card', () => {
     expect(flagButton()).toHaveFocus();
   });
 
-  it("says the board, not the day, on the web's Endless, and sends the rack", async () => {
+  it("sends the rack on the web's Endless, and says nothing of what a flag sends", async () => {
     const { ui, sent } = harness([202], {
       board: { rack: 'quazzorp' },
       mode: 'endless',
     });
     card(ui);
     fireEvent.click(flagButton());
-    expect(
-      screen.getByText(
-        'Sends the word, its board and your reason. Nothing about you.',
-      ),
-    ).toBeInTheDocument();
+    expect(picker()).not.toHaveTextContent(/Sends the|about you/);
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: "It's offensive" }));
     });

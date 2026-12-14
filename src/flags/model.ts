@@ -123,19 +123,12 @@ export function shortForm(reason: FlagReason): string {
   }
 }
 
-/** The picker's title. */
+/**
+ * The picker's title. The picker has no line about what a flag sends: the
+ * privacy page says it (Antoine, 13 December 2026, as in the app).
+ */
 export function pickerTitle(word: string): string {
   return `Flag “${word}”`;
-}
-
-/**
- * The picker's short line. It's a summary: the platform, the version and the
- * flag's random ID go too, and the privacy page lists everything.
- */
-export function pickerNote(mode: 'daily' | 'endless'): string {
-  return mode === 'endless'
-    ? 'Sends the word, its board and your reason. Nothing about you.'
-    : 'Sends the word, its day and your reason. Nothing about you.';
 }
 
 /**
