@@ -1162,6 +1162,12 @@ function Colophon({
       <a className="colophon__privacy" href="/privacy">
         Privacy
       </a>
+      {/* What the app and the website support, the page App Store Connect's
+          App Accessibility section links to. The same kind of small print as
+          Privacy, so it sits in the same row. */}
+      <a className="colophon__accessibility" href="/accessibility">
+        Accessibility
+      </a>
       {/* The way to the transfer page, and the only one from a Home Screen
           icon. See TransferLink. */}
       {TRANSFER_LINK_SHOWN && <TransferLink />}

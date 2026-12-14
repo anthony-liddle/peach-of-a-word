@@ -2172,11 +2172,19 @@ button {
 /* Its neighbour, and deliberately identical in weight: the two are the same
    kind of thing, a quiet way out of the page for someone who went looking.
    Separated by a spaced bullet rather than a line break so the pair reads as
-   one row of small print. */
-.colophon__privacy {
+   one row of small print. Accessibility joins them the same way, and keeps
+   its dot: where the row is too narrow for it, at a phone's width or at the
+   larger text sizes, the two go to the next line together, rather than the
+   dot ending the first line alone. */
+.colophon__privacy,
+.colophon__accessibility {
   margin-left: 0.75rem;
 }
-.colophon__privacy::before {
+.colophon__accessibility {
+  white-space: nowrap;
+}
+.colophon__privacy::before,
+.colophon__accessibility::before {
   content: '\00B7';
   margin-right: 0.75rem;
   color: var(--ink-faint);

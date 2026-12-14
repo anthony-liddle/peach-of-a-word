@@ -274,6 +274,16 @@ describe('Game', () => {
     expect(link?.textContent).toMatch(/privacy/i);
   });
 
+  // Beside How the words work and Privacy (Antoine, 13 December 2026). The
+  // App Store's App Accessibility section links to the same address.
+  it('offers the accessibility page from the footer', () => {
+    renderGame();
+    const footer = document.querySelector('.colophon') as HTMLElement;
+    const link = footer.querySelector('a[href="/accessibility"]');
+    expect(link).not.toBeNull();
+    expect(link?.textContent).toBe('Accessibility');
+  });
+
   // Turned on 16 November 2026 (Antoine), with the App Store link ready to
   // share. It was built and kept off until then, by TRANSFER_LINK_SHOWN.
   it('offers the transfer page from the footer', () => {

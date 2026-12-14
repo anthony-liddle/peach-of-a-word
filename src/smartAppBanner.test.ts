@@ -42,7 +42,11 @@ const banners = (path: string) =>
 describe('the Smart App Banner', () => {
   test('the pages are all found, so "every other page" means something', () => {
     expect(PAGES).toEqual(
-      expect.arrayContaining([...WITH_BANNER, 'public/privacy.html']),
+      expect.arrayContaining([
+        ...WITH_BANNER,
+        'public/privacy.html',
+        'public/accessibility.html',
+      ]),
     );
     expect(APP_ID).toMatch(/^\d+$/);
   });

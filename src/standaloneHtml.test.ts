@@ -25,6 +25,7 @@ import { FLAGGING_SHOWN } from './flags/shown.ts';
 const PAGES = [
   'public/privacy.html',
   'public/support.html',
+  'public/accessibility.html',
   'public/404.html',
   'transfer.html',
 ];

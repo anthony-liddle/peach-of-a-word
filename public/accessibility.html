@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en" data-theme="cute">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Accessibility | Peach of a Word</title>
+    <meta
+      name="description"
+      content="What the Peach of a Word iPhone app and website support for players who use accessibility features, and how to turn each one on."
+    />
+    <!-- Icons: the tab icon follows the theme, same contract as index.html and
+         privacy.html. The default is the cute peach, the default theme. -->
+    <link
+      rel="icon"
+      id="favicon"
+      href="/favicon-cute.svg"
+      type="image/svg+xml"
+    />
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <style>
+      /* The two theme palettes, lifted from src/index.css by way of
+         privacy.html. Only the tokens this page uses are copied. */
+      :root,
+      [data-theme='letterpress'] {
+        --paper: #f1eee6;
+        --ink: #211d17;
+        --ink-faint: #6e6755;
+        --accent: #9d2b25;
+        --rule: #cabf9f;
+        --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+        --weight-display: 700;
+        --font-body: 'Spectral', Georgia, serif;
+      }
+      [data-theme='cute'] {
+        --paper: #fff4ee;
+        --ink: #6b4636;
+        --ink-faint: #7e5c4a;
+        --accent: #c42e60;
+        --rule: #ffe0d2;
+        --font-display: 'Fredoka', ui-rounded, system-ui, sans-serif;
+        /* The weight the privacy and support pages' headings draw at, and
+           the game's own headings. */
+        --weight-display: 600;
+        --font-body: 'Nunito', ui-rounded, system-ui, sans-serif;
+      }
+      /* Cocoa, the game's dark, for the same tokens: drawn when the script
+         below finds the page dark, by the game's own rule. Letterpress has no
+         dark yet. standaloneHtml.test.ts holds each value to src/index.css. */
+      [data-theme='cute'][data-appearance='dark'] {
+        --paper: #2b1a14;
+        --ink: #ffeadf;
+        --ink-faint: #d9b3a1;
+        --accent: #ff8bae;
+        --rule: #4a3229;
+      }
+      /* The site's text size, the game's own steps: percentages, so they
+         multiply with the browser's text size rather than replace it.
+         accessibilityPage.test.ts holds them to src/index.css. */
+      :root[data-text-size='large'] {
+        font-size: 112.5%;
+      }
+      :root[data-text-size='largest'] {
+        font-size: 125%;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 2.5rem 1.25rem 4rem;
+        font-family: var(--font-body);
+        color: var(--ink);
+        background: var(--paper);
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 34rem;
+        margin: 0 auto;
+      }
+      h1 {
+        font-family: var(--font-display);
+        font-weight: var(--weight-display);
+        font-size: 1.75rem;
+        margin: 0 0 0.25rem;
+      }
+      h2 {
+        font-family: var(--font-display);
+        font-weight: var(--weight-display);
+        font-size: 1.15rem;
+        margin: 2.5rem 0 0.5rem;
+      }
+      h3 {
+        font-family: var(--font-display);
+        font-weight: var(--weight-display);
+        font-size: 1rem;
+        margin: 1.75rem 0 0.35rem;
+      }
+      p {
+        margin: 0 0 0.75rem;
+      }
+      .updated {
+        color: var(--ink-faint);
+        font-size: 0.875rem;
+        margin: 0 0 2rem;
+      }
+      .lede {
+        font-size: 1.05rem;
+      }
+      a {
+        color: var(--accent);
+      }
+      footer {
+        margin-top: 3rem;
+        border-top: 1px solid var(--rule);
+        padding-top: 1rem;
+        color: var(--ink-faint);
+        font-size: 0.875rem;
+      }
+    </style>
+    <script>
+      // Match the theme the player already chose, read from the same key the
+      // game writes. Wrapped because localStorage throws outright in some
+      // privacy modes. The theme and the tab icon are resolved together, the
+      // same as index.html and privacy.html. The page only reads: it writes
+      // nothing to storage and sends nothing anywhere.
+      (function () {
+        var DEFAULT = 'cute';
+        var saved;
+        try {
+          saved = localStorage.getItem('e8-theme');
+        } catch (e) {
+          saved = null; /* storage blocked: fall back to the default */
+        }
+        var theme =
+          saved === 'cute' || saved === 'letterpress' ? saved : DEFAULT;
+        document.documentElement.dataset.theme = theme;
+        var icon = document.getElementById('favicon');
+        if (icon)
+          icon.href =
+            theme === 'cute' ? '/favicon-cute.svg' : '/favicon-classic.svg';
+        // Saved text size, index.html's rule: only the larger steps set the
+        // attribute; regular (or anything unknown) means no override, so the
+        // browser default rules alone.
+        var size;
+        try {
+          size = localStorage.getItem('e8-text-size');
+        } catch (e) {
+          size = null;
+        }
+        if (size === 'large' || size === 'largest')
+          document.documentElement.dataset.textSize = size;
+        // The appearance, by index.html's rule: System follows the computer
+        // or phone, Light and Dark are the player's choice in the game, and
+        // only cute has a dark. Set before the first paint, and again when
+        // the system changes, so a page left open follows it as the game does.
+        var appearance;
+        try {
+          appearance = localStorage.getItem('e8-appearance');
+        } catch (e) {
+          appearance = null;
+        }
+        var system = null;
+        try {
+          system = window.matchMedia('(prefers-color-scheme: dark)');
+        } catch (e) {
+          system = null;
+        }
+        var paint = function () {
+          var dark =
+            theme === 'cute' &&
+            (appearance === 'dark' ||
+              (appearance !== 'light' && !!system && system.matches));
+          var root = document.documentElement;
+          root.dataset.appearance = dark ? 'dark' : 'light';
+          root.style.colorScheme = dark ? 'dark' : 'light';
+        };
+        paint();
+        if (system && system.addEventListener)
+          system.addEventListener('change', paint);
+      })();
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>Accessibility</h1>
+      <p class="updated">Last updated 13 December 2026</p>
+
+      <p class="lede">
+        Peach of a Word works with seven of the accessibility features on your
+        iPhone, and the website has settings of its own. Here they are one at a
+        time, with how to turn each one on.
+      </p>
+
+      <section id="iphone">
+        <h2>The iPhone App</h2>
+        <p>
+          The App Store lists these seven for the iPhone app. Each one was
+          checked before it went on the list. VoiceOver and Voice Control were
+          checked by playing the game on an iPhone with them turned on.
+        </p>
+
+        <h3>VoiceOver</h3>
+        <p>
+          Every button, letter and word has a name VoiceOver says. The letters
+          are buttons: "Letter i", then "Letter i, already in the word" once
+          you've used it. After Pick word, VoiceOver says what happened: the
+          word and its points, "Not in the word list." or "Already found." In
+          Peach rush it says when the clock starts, when 1 minute, 30 seconds
+          and 10 seconds are left, and when time's up. A two-finger scrub goes
+          back, and the Headings rotor finds the rank, a card's word, and the
+          titles of Past days and How the words work.
+        </p>
+        <p>Turn it on in Settings, Accessibility, VoiceOver.</p>
+
+        <h3>Voice Control</h3>
+        <p>
+          Buttons answer to the words on them, such as "Tap Pick word" or "Tap
+          Share", and every letter answers to itself, such as "Tap e". A few
+          buttons answer to one word instead, which "Show names" shows over
+          them: "Tap Basket" for Back to the basket and On to the basket, "Tap
+          Title" for Back to the title screen, "Tap Today" for Back to today,
+          "Tap Rules" for How to play, and "Tap Pick" for Pick the peaches, on
+          How to play's first card.
+        </p>
+        <p>Turn it on in Settings, Accessibility, Voice Control.</p>
+
+        <h3>Larger Text</h3>
+        <p>
+          Text grows with the size you set for your iPhone, up to the largest
+          Accessibility size, and words stay whole rather than being cut off.
+          The letter tiles keep their size, which is already large. A few
+          buttons stop growing so the board still fits, and at the Accessibility
+          sizes, holding one of them shows its words large in the middle of the
+          screen. Holding a day in Past days or Peach rush's clock does the
+          same. At the largest sizes the board scrolls, and on a smaller iPhone
+          the letters start below the buttons, a scroll down.
+        </p>
+        <p>
+          Set the size in Settings, Accessibility, Display &amp; Text Size,
+          Larger Text.
+        </p>
+
+        <h3>Dark Interface</h3>
+        <p>
+          The game follows your iPhone's Dark Mode, and every screen stays dark,
+          the cards and Settings included. To keep the game dark while your
+          iPhone is light, choose Dark under Appearance in the game's Settings.
+          Then, as the game opens, its launch screen shows light for a moment
+          before it turns dark.
+        </p>
+        <p>Turn on Dark Mode in Settings, Display &amp; Brightness.</p>
+
+        <h3>Differentiate Without Color Alone</h3>
+        <p>
+          Nothing in the game is told by colour alone. A word's rarity has its
+          own mark beside it as well as its colour, a letter you've used sits
+          down flat and fades, and the bar at the top has a gap between its pink
+          and its purple.
+        </p>
+        <p>
+          There's nothing to turn on. To see the game without colour, try
+          Settings, Accessibility, Display &amp; Text Size, Color Filters,
+          Grayscale.
+        </p>
+
+        <h3>Sufficient Contrast</h3>
+        <p>
+          The text you read meets the usual guideline for contrast, at least 4.5
+          to 1 against what's behind it, in light and in dark. That's measured
+          from the game's own colours, and tested every time the app changes.
+          With Increase Contrast on, the dark colours go to 7 to 1 or more. A
+          letter you've already used and a button you can't press yet are faded
+          on purpose, and a used letter still reads at 3 to 1 or better.
+        </p>
+        <p>
+          There's nothing to turn on. Increase Contrast is in Settings,
+          Accessibility, Display &amp; Text Size.
+        </p>
+
+        <h3>Reduced Motion</h3>
+        <p>
+          With Reduce Motion on, the game's own movement stops: no falling
+          confetti, no bouncing peach, no shake when a word is refused, and no
+          slide between months. Everything else changes at once instead of
+          moving. What still moves is iOS's own, such as a card rising from the
+          bottom of the screen.
+        </p>
+        <p>Turn it on in Settings, Accessibility, Motion, Reduce Motion.</p>
+      </section>
+
+      <section id="harder">
+        <h2>What's Still Hard</h2>
+        <p>
+          Peach rush is a run against the clock, 1:30 long, and it's hard to
+          play by voice. Longer clock, in the game's Settings, makes every run
+          3:00. A run pauses when you leave the app, so "Go home" pauses it
+          under Voice Control, and VoiceOver's two-finger scrub pauses it too.
+          End asks before it ends a run, and the clock stops while it asks. The
+          daily board has no clock at all.
+        </p>
+        <p>
+          Captions and Audio Descriptions aren't on the list, because the game
+          has no video and no speech. Its sounds are short cues, and whatever a
+          sound tells you is on the screen too.
+        </p>
+      </section>
+
+      <section id="website">
+        <h2>The Website</h2>
+        <p>
+          The game at peachofaword.com is a version of its own, with its own
+          Settings.
+        </p>
+        <p>
+          You can play it with a keyboard alone. Type the letters, and Enter
+          picks the word, Backspace takes off the last letter, Escape clears
+          them and Space shuffles. Tab moves between the buttons, and a button
+          you moved to with Tab keeps Space for itself, to press it.
+        </p>
+        <p>
+          Every button and letter has a name a screen reader reads out, and what
+          happens after you pick a word is read out too, even when it's the same
+          line twice. This was checked with TalkBack on Android.
+        </p>
+        <p>
+          Settings has a Text size of its own: Regular, Large and Largest. It
+          grows the whole game on top of the text size your browser is set to,
+          and this page follows it too.
+        </p>
+        <p>
+          If your computer or phone is set to reduce motion, the website's
+          animations stop and there's no confetti.
+        </p>
+        <p>
+          Settings has two themes, Cute and Letterpress. Cute has a dark as well
+          as a light, which follows your computer or phone unless you choose
+          Light or Dark under Appearance. Letterpress is light only, with dark
+          ink on a plain page.
+        </p>
+      </section>
+
+      <section id="contact">
+        <h2>Something Not Working?</h2>
+        <p>
+          If something doesn't work with a feature you use, write to Anthony at
+          <a href="mailto:anthony@anthonyliddle.dev"
+            >anthony@anthonyliddle.dev</a
+          >, and say which feature was on and what you were doing. Reports from
+          people who use these features are welcome, whatever they find.
+        </p>
+      </section>
+
+      <footer>
+        <a href="/">Back to the game</a>
+      </footer>
+    </main>
+  </body>
+</html>
