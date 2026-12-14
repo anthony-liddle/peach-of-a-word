@@ -4,7 +4,6 @@ import {
   choiceText,
   dayOfIndex,
   groupsFor,
-  pickerNote,
   pickerTitle,
   shortForm,
   type FlagReason,
@@ -119,14 +118,8 @@ describe("the picker's words", () => {
     ]);
   });
 
-  it("titles the picker with the word, and says what goes in the picker's short line", () => {
+  it('titles the picker with the word', () => {
     expect(pickerTitle('board')).toBe('Flag “board”');
-    expect(pickerNote('daily')).toBe(
-      'Sends the word, its day and your reason. Nothing about you.',
-    );
-    expect(pickerNote('endless')).toBe(
-      'Sends the word, its board and your reason. Nothing about you.',
-    );
   });
 });
 

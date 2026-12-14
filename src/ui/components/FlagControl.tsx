@@ -4,7 +4,6 @@ import { MAX_WAITING } from '@/flags/flags.ts';
 import {
   choiceText,
   groupsFor,
-  pickerNote,
   pickerTitle,
   shortForm,
   type CardKind,
@@ -42,7 +41,6 @@ export function FlagControl({
   const flagRef = useRef<HTMLButtonElement>(null);
   const linkRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
-  const noteId = useId();
 
   // After the picker closes, the focus goes back to the flag, or, once every
   // reason is used, to the way to Your flags.
@@ -53,7 +51,7 @@ export function FlagControl({
   }, [focusBack]);
 
   if (!ui || !ui.board) return null;
-  const { flags, board, mode } = ui;
+  const { flags, board } = ui;
 
   const mine = list.filter((f) => f.word === word);
   const groups = groupsFor(card, grade, new Set(mine.map((f) => f.reason)));
@@ -106,12 +104,7 @@ export function FlagControl({
           </button>
         ))}
       {asking && (
-        <div
-          className="flag__ask"
-          role="group"
-          aria-labelledby={titleId}
-          aria-describedby={noteId}
-        >
+        <div className="flag__ask" role="group" aria-labelledby={titleId}>
           <p className="flag__title" id={titleId}>
             {pickerTitle(word)}
           </p>
@@ -130,9 +123,6 @@ export function FlagControl({
               ))}
             </div>
           ))}
-          <p className="flag__note" id={noteId}>
-            {pickerNote(mode)}
-          </p>
           <button
             type="button"
             className="flag__cancel"
