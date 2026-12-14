@@ -8,7 +8,9 @@ import { describe, expect, it } from 'vitest';
  * The website's flag stays hidden (Antoine, 24 November), and the iOS app's
  * comes with 1.6 (12 December), so Get in Touch brings back Antoine's line for
  * the flag (22 November, with "should or" from step 3), saying "in the app"
- * (13 December). Since #212 it names Anthony.
+ * (13 December). Since #212 it names Anthony. It doesn't say what a flag
+ * carries: the privacy page, which the paragraph above links, says that
+ * (Antoine, 13 December).
  */
 
 const html = readFileSync(
@@ -25,7 +27,7 @@ const text = html
 describe("the support page with the app's flag", () => {
   it("sends a word that should or shouldn't count, or a wrong definition, to the app's flag", () => {
     expect(text).toContain(
-      "A word that should or shouldn't count, or a definition that's wrong: flag it in the app, and it reaches Anthony with nothing about you. Something broken, or anything else: write to Anthony at anthony@anthonyliddle.dev.",
+      "A word that should or shouldn't count, or a definition that's wrong: flag it in the app, and it reaches Anthony. Something broken, or anything else: write to Anthony at anthony@anthonyliddle.dev.",
     );
   });
 
