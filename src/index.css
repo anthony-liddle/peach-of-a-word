@@ -2437,33 +2437,44 @@ footer.colophon a {
 }
 
 /* ---- The flag at the foot of a card, the picker, and Your flags ----------
-   Under the credit, never in the pinned way out. Every target is 44px to a
-   finger. See FlagControl and YourFlags. */
+   Under the credit, never in the pinned way out, with more room above it
+   than the credit has (Antoine, 14 December, as the app's #181). Every
+   target is 44px to a finger. See FlagControl and YourFlags. */
 .flag {
-  margin-top: 1.25rem;
+  margin-top: 2rem;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   align-items: stretch;
 }
-.flag__button {
+/* The flag, and once flagged its line: the glyph beside the words, in the
+   faint ink. The glyph sits in a box one line tall, so it stays by the first
+   line when the line wraps, and the words wrap beside it. */
+.flag__button,
+.flag__line {
   align-self: center;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  max-width: 100%;
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-content: center;
+  align-items: start;
+  column-gap: 0.4rem;
   min-height: 2.75rem;
-  min-width: 2.75rem;
-  padding: 0;
+  padding: 0 0.5rem;
   border: 0;
   background: none;
   color: var(--ink-faint);
   font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
   cursor: pointer;
 }
-/* The icon alone: small to the eye. */
-.flag__button svg {
+.flag__button svg,
+.flag__line svg {
   width: 1.05rem;
-  height: 1.05rem;
+  height: 1.35em;
 }
 .flag__card-line {
   margin: 0;
@@ -2472,6 +2483,7 @@ footer.colophon a {
   color: var(--ink-faint);
 }
 .flag__link {
+  align-self: center;
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
@@ -2539,6 +2551,21 @@ footer.colophon a {
   border-color: var(--rule);
   color: var(--ink-faint);
 }
+/* A reason already flagged, in the reopened choices: ticked, in the faint
+   ink, text rather than a button, in the same box as a choice. */
+.flag__reason--flagged {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid transparent;
+  color: var(--ink-faint);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+}
 
 /* Settings' row: the words never show here, only the count. */
 .flags__row {
@@ -2573,38 +2600,46 @@ footer.colophon a {
 .your-flags__list {
   list-style: none;
   margin: 1rem 0;
-  padding: 0;
+  padding: 0 0.9rem;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  /* One card for the rows, with no outline: the deeper paper, and rules
+     between the rows (as the app's list). */
+  background: var(--paper-deep);
+  border-radius: 0.75rem;
 }
-/* The flag's words and Take back in two columns, so Take back keeps its own
+/* Each row's words and Take back in two columns, so Take back keeps its own
    column at the largest sizes rather than wrapping under the words. */
-.flag__line {
+.your-flags__row {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 0.25rem 0.75rem;
-  border-bottom: 1px solid var(--rule);
 }
+.your-flags__row + .your-flags__row {
+  border-top: 1px solid var(--rule);
+}
+/* The word over its reason. */
 .flag__what {
-  display: flex;
-  gap: 0.4rem;
-  align-items: baseline;
+  min-width: 0;
+  padding: 0.55rem 0;
 }
-.flag__state {
-  color: var(--accent-deep);
+.flag__word {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 .flag__reason-line {
   display: block;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--ink);
-}
-.flag__status {
-  display: block;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   color: var(--ink-faint);
+}
+/* One piece, after the reason or on its own line, never broken inside. */
+.flag__waiting {
+  white-space: nowrap;
+  color: var(--accent-deep);
 }
 .flag__take-back {
   min-height: 2.75rem;

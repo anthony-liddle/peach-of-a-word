@@ -145,46 +145,114 @@ export function suggestQuestion(word: string): string {
   return `Suggest “${word}” for the dictionary?`;
 }
 
+/** Said only while a flag waits. Sent, the usual case, isn't said on the
+ * card, in the well or in Your flags (Antoine, 14 December). */
+export const WAITING = 'Waiting to send';
+
+/** The flagged line's first word. */
+export const FLAGGED = 'Flagged';
+
 /**
- * One not-sent line for every case a suggestion didn't go, offline or not:
- * "when you're online" would be false with the server busy or switched off
- * (Antoine, 23 November). The app uses the same line.
+ * The well once a refused word is suggested, named as its refusal was
+ * (Antoine, 14 December, as the app's well): "yartiler: suggested.", and
+ * "Waiting to send." only while it waits, offline or not: "when you're
+ * online" would be false with the server busy or switched off (Antoine, 23
+ * November).
  */
-export function suggestedLine(_word: string, sent: boolean): string {
-  return sent ? '✓ Suggestion sent.' : "✓ Suggestion saved. It'll send later.";
+export function suggestedLine(word: string, sent: boolean): string {
+  return `${word}: suggested.${sent ? '' : ` ${WAITING}.`}`;
 }
 
-/** What the live region says: "Suggested.", then the state, as a card's flag says it. */
-export function suggestedSpoken(_word: string, sent: boolean): string {
-  return sent ? 'Suggested. Sent.' : 'Suggested. Waiting to send.';
+/** What the live region says: the line, as shown. */
+export function suggestedSpoken(word: string, sent: boolean): string {
+  return suggestedLine(word, sent);
 }
 
-// Declared for the tests ahead of the look they test (Antoine, 14 December).
-const notYet = (): never => {
-  throw new Error('not built yet');
-};
+/** One group of the choices reopened from a flagged card's line. */
 export interface FlagChoiceGroup {
   heading: string;
   choices: { reason: FlagReason; flagged: boolean }[];
 }
-export const choicesFor = (
-  _card: CardKind,
-  _grade: Grade | null,
-  _flagged: ReadonlySet<FlagReason>,
-): FlagChoiceGroup[] => notYet();
-export const flaggedLine = (
-  _reasons: readonly FlagReason[],
-  _waiting: boolean,
-): string => notYet();
-export const flaggedSpoken = (_sent: boolean): string => notYet();
-export const flaggedHint = (_reasonsLeft: boolean): string => notYet();
-export const choiceFlagged = (_choice: string): string => notYet();
-export const reasonLine = (_reason: FlagReason): string => notYet();
-export const rowSpoken = (
-  _word: string,
-  _reason: FlagReason,
-  _waiting: boolean,
-): string => notYet();
+
+/**
+ * The choices a flagged card's line reopens (Antoine, 14 December): a reason
+ * this device has flagged stays in its place, ticked and not to be picked
+ * again, so the list doesn't seem to have lost one, and the rest are what
+ * `groupsFor` offers, so a word still gets one grade flag from each device.
+ * The app's `flagChoices`, rule for rule.
+ */
+export function choicesFor(
+  card: CardKind,
+  grade: Grade | null,
+  flagged: ReadonlySet<FlagReason>,
+): FlagChoiceGroup[] {
+  const offered = groupsFor(card, grade, flagged);
+  return groupsFor(card, grade, new Set())
+    .map((group) => {
+      const open = new Set(
+        offered.find((g) => g.heading === group.heading)?.reasons ?? [],
+      );
+      return {
+        heading: group.heading,
+        choices: group.reasons.flatMap((reason) =>
+          flagged.has(reason)
+            ? [{ reason, flagged: true }]
+            : open.has(reason)
+              ? [{ reason, flagged: false }]
+              : [],
+        ),
+      };
+    })
+    .filter((g) => g.choices.length > 0);
+}
+
+/**
+ * The line in the flag's place once the word is flagged, beside the flag
+ * filled in (Antoine, 14 December): what was flagged, and "Waiting to send"
+ * only while it waits.
+ */
+export function flaggedLine(
+  reasons: readonly FlagReason[],
+  waiting: boolean,
+): string {
+  return `${FLAGGED}: ${reasons.map(shortForm).join(', ')}${waiting ? `. ${WAITING}.` : ''}`;
+}
+
+/** What is said once a flag is made: "Flagged.", and the wait only while it waits. */
+export function flaggedSpoken(sent: boolean): string {
+  return sent ? `${FLAGGED}.` : `${FLAGGED}. ${WAITING}.`;
+}
+
+/**
+ * Where the line goes: the choices while reasons are left, Your flags once
+ * they're all used or the list is full.
+ */
+export function flaggedHint(reasonsLeft: boolean): string {
+  return reasonsLeft ? "Opens the flag's choices" : 'Opens Your flags';
+}
+
+/** A reason already flagged, ticked in the reopened choices, as it's heard. */
+export function choiceFlagged(choice: string): string {
+  return `${choice}, flagged`;
+}
+
+/** A row's second line in Your flags, under its word: the reason. */
+export function reasonLine(reason: FlagReason): string {
+  const short = shortForm(reason);
+  return short.charAt(0).toUpperCase() + short.slice(1);
+}
+
+/**
+ * A row as it's heard, which describes its Take back: "zorp, its
+ * definition", and ", waiting to send" while it waits.
+ */
+export function rowSpoken(
+  word: string,
+  reason: FlagReason,
+  waiting: boolean,
+): string {
+  return `${word}, ${shortForm(reason)}${waiting ? `, ${WAITING.toLowerCase()}` : ''}`;
+}
 
 /**
  * The date of a daily board, as the server reads it back: the day whose
