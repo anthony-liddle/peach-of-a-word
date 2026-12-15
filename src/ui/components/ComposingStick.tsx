@@ -64,12 +64,13 @@ import { FlagIcon } from './FlagControl.tsx';
  * the one that submits a word, would otherwise take: the line is gone the
  * moment a letter is placed, so there is never a word for it to submit.
  *
- * **"Not in the word list." has a flag at the well's trailing edge** (step 3),
- * which asks, through `onSuggest`, whether to suggest the word. The refusal is
- * drawn exactly as it is without one, centred: the flag is laid over the
- * well's edge, outside the line's flow, so it can never move the words, at
- * any text size (Antoine, 21 November). It goes when the refusal does, since
- * it is read from the refusal's own message.
+ * **A refusal, "rand: not in the word list.", has a flag at the well's
+ * trailing edge** (step 3), which asks, through `onSuggest`, whether to
+ * suggest the word. The refusal is drawn exactly as it is without one,
+ * centred: the flag is laid over the well's edge, outside the line's flow,
+ * so it can never move the words, at any text size (Antoine, 21 November).
+ * It goes when the refusal does, since it is read from the refusal's own
+ * message.
  *
  * There's no flag where there's no flag to make: where `Game` provides no
  * flags or no board, while the waiting list is full, and on a word this

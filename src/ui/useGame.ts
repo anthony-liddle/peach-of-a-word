@@ -49,8 +49,9 @@ export interface Tile {
  */
 export type MessageBody =
   | { readonly kind: 'plain'; readonly text: string }
-  // "Not in the word list.", holding the word the game refused, which the flag
-  // at the well's edge suggests. The other refusals have no word to suggest.
+  // "rand: not in the word list.", holding the word the game refused, which
+  // the line names and the flag at the well's edge suggests. The other
+  // refusals have no word to suggest.
   | { readonly kind: 'refused'; readonly word: string }
   | { readonly kind: 'source-found'; readonly word: string }
   // Any other find: `tel, 5 points`, led by its rarity's mark when it has one.
@@ -97,7 +98,7 @@ export interface Glint {
 export function messageText(message: Message, theme: Theme): string {
   const { body } = message;
   if (body.kind === 'plain') return body.text;
-  if (body.kind === 'refused') return NOT_IN_LIST;
+  if (body.kind === 'refused') return refusalLine(body.word);
   if (body.kind === 'find') return body.line.shown;
   return sourceFoundMessage(theme);
 }
@@ -339,16 +340,23 @@ function withLostEndlessLine(slice: Slice): Slice {
   };
 }
 
-const NOT_IN_LIST = 'Not in the word list.';
+/**
+ * A refusal names the word it refused, shown and said the same, as the app's
+ * well does (Antoine, 14 December: "naming the word helps without the flag").
+ */
+function refusalLine(word: string): string {
+  return `${word}: not in the word list.`;
+}
 
 function messageForRejection(
   result: Exclude<GuessResult, { kind: 'valid' }>,
+  word: string,
 ): string {
   switch (result.kind) {
     case 'too-short':
       return 'Three letters or more.';
     case 'not-a-word':
-      return NOT_IN_LIST;
+      return refusalLine(word);
     case 'already-found':
       return 'Already found.';
   }
@@ -406,13 +414,11 @@ export function reduceSlice(slice: Slice, action: Action): Slice {
     case 'SUBMIT_RESULT': {
       const { result } = action;
       if (result.kind !== 'valid') {
-        const text = messageForRejection(result);
+        const word = slice.composing.map((id) => letterOf(slice, id)).join('');
+        const text = messageForRejection(result, word);
         const body: MessageBody =
           result.kind === 'not-a-word'
-            ? {
-                kind: 'refused',
-                word: slice.composing.map((id) => letterOf(slice, id)).join(''),
-              }
+            ? { kind: 'refused', word }
             : { kind: 'plain', text };
         return {
           ...slice,
