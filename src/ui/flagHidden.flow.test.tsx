@@ -145,12 +145,16 @@ describe('the flag, hidden', () => {
     renderGame();
     type('ras');
     expect(document.querySelector('.stick')?.textContent).toContain(
-      'Not in the word list.',
+      'ras: not in the word list.',
     );
     expect(
       screen.queryByRole('button', { name: 'Suggest this word' }),
     ).toBeNull();
     expect(document.querySelector('.stick__flag')).toBeNull();
+    // Nor keeps room for one: the well is as it was.
+    expect(
+      document.querySelector('.stick')?.hasAttribute('data-flag-room'),
+    ).toBe(false);
   });
 
   it('shows no Your flags row in Settings, even with a flag saved', async () => {

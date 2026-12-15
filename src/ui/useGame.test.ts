@@ -619,16 +619,19 @@ describe('a refused word', () => {
     return { result, type };
   }
 
-  it('carries the word, and still reads and says "Not in the word list."', () => {
+  it('carries the word, and reads and says it: "rand: not in the word list."', () => {
     const { result, type } = play();
     type('rand');
     const { message, announcement } = result.current.state;
     expect(message?.body).toEqual({ kind: 'refused', word: 'rand' });
     expect(message?.tone).toBe('error');
-    expect(messageText(message!, 'cute')).toBe('Not in the word list.');
+    expect(messageText(message!, 'cute')).toBe('rand: not in the word list.');
+    expect(messageText(message!, 'letterpress')).toBe(
+      'rand: not in the word list.',
+    );
     expect(announcement.body).toEqual({
       kind: 'plain',
-      text: 'Not in the word list.',
+      text: 'rand: not in the word list.',
     });
   });
 
@@ -647,32 +650,32 @@ describe('a refused word', () => {
     });
   });
 
-  it('becomes the confirmation once suggested and sent, and says so', () => {
+  it('becomes the confirmation once suggested and sent, naming the word, and says it as shown', () => {
     const { result, type } = play();
     type('rand');
     act(() => result.current.suggested('rand', true));
     const { message, announcement } = result.current.state;
     expect(message).toEqual({
-      body: { kind: 'plain', text: '✓ Suggestion sent.' },
+      body: { kind: 'plain', text: 'rand: suggested.' },
       tone: 'success',
     });
     expect(announcement.body).toEqual({
       kind: 'plain',
-      text: 'Suggested. Sent.',
+      text: 'rand: suggested.',
     });
   });
 
-  it("says saved, not sent, when the suggestion couldn't go yet", () => {
+  it("says it waits to send when the suggestion couldn't go yet", () => {
     const { result, type } = play();
     type('rand');
     act(() => result.current.suggested('rand', false));
     expect(result.current.state.message?.body).toEqual({
       kind: 'plain',
-      text: "✓ Suggestion saved. It'll send later.",
+      text: 'rand: suggested. Waiting to send.',
     });
     expect(result.current.state.announcement.body).toEqual({
       kind: 'plain',
-      text: 'Suggested. Waiting to send.',
+      text: 'rand: suggested. Waiting to send.',
     });
   });
 

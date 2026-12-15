@@ -56,16 +56,28 @@ function panel(ui: FlagsUI, onClose = vi.fn()) {
 const dialog = () => screen.getByRole('dialog', { name: 'Your flags' });
 
 describe('Your flags', () => {
-  it('lists each flag, newest first, with its reason, its state and Take back', async () => {
+  it('lists each flag, newest first, the word over its reason, and Take back', async () => {
     const { flags, ui } = harness();
     await make(flags, 'zorp', 'rarer');
     await make(flags, 'grelt', 'definition');
     panel(ui);
     const rows = within(dialog()).getAllByRole('listitem');
-    expect(rows.map((r) => r.textContent)).toEqual([
-      '✓grelt, its definitionSentTake back',
-      '✓zorp, rarerSentTake back',
+    // The word over its reason, as the app's list (Antoine, 14 December):
+    // no row says Sent, the usual case, and the tick and the clock are gone.
+    expect(
+      rows.map((r) => [
+        r.querySelector('.flag__word')?.textContent,
+        r.querySelector('.flag__reason-line')?.textContent,
+      ]),
+    ).toEqual([
+      ['grelt', 'Its definition'],
+      ['zorp', 'Rarer'],
     ]);
+    expect(rows.map((r) => r.textContent)).toEqual([
+      'greltIts definitionTake back',
+      'zorpRarerTake back',
+    ]);
+    expect(dialog()).not.toHaveTextContent(/Sent|✓|◷/);
     expect(
       within(dialog()).getByText(
         "Flags send right away, or once you're back online. You can take one back for 60 days.",
@@ -85,14 +97,25 @@ describe('Your flags', () => {
     expect(buttons[1]).toHaveAccessibleDescription('zorp, rarer');
   });
 
-  it('says Waiting to send for a flag that has not gone', async () => {
+  it('says Waiting to send only on a flag that has not gone, and Take back says so too', async () => {
     const { flags, ui } = harness(503);
     await make(flags, 'zorp', 'more-common');
     panel(ui);
-    expect(within(dialog()).getByText('Waiting to send')).toBeInTheDocument();
-    expect(within(dialog()).getByText(/zorp/).parentElement).toHaveTextContent(
-      'zorp, more common',
+    const [row] = within(dialog()).getAllByRole('listitem');
+    expect(row!.querySelector('.flag__reason-line')).toHaveTextContent(
+      'More common',
     );
+    // A line of its own under the reason, with no dot, so every waiting row
+    // has the same shape (Antoine, 14 December, for the website).
+    expect(row!.querySelector('.flag__reason-line')?.textContent).toBe(
+      'More common',
+    );
+    expect(row!.querySelector('.flag__waiting')?.textContent).toBe(
+      'Waiting to send',
+    );
+    expect(
+      within(row!).getByRole('button', { name: 'Take back' }),
+    ).toHaveAccessibleDescription('zorp, more common, waiting to send');
   });
 
   it('takes a flag back, and asks the server to forget it', async () => {

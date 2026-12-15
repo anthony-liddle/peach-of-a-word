@@ -8,12 +8,13 @@ import {
 import type { GameData } from '@/data/gameData.ts';
 import { NullAudioEngine } from '@/audio/AudioEngine.ts';
 import { GameStorage } from '@/persistence/storage.ts';
+import { dayIndex, STORAGE_EPOCH } from '@/engine/index.ts';
 import { useDefinitions } from './useDefinitions.ts';
 import { createFlags, MAX_WAITING, type Flags } from '@/flags/flags.ts';
 
 /*
  * The refused word's flag, through the whole game (step 3): a flag at the
- * well's edge beside "Not in the word list." only, a popup that asks first,
+ * well's edge beside the refusal, "rand: not in the word list.", only, a popup that asks first,
  * and nothing sent without its Suggest. Then the line says sent, or saved.
  *
  * A made-up board, SERENADE, whose list doesn't hold RAND or DARN; Endless
@@ -67,8 +68,21 @@ beforeEach(() => {
   });
 });
 
-function renderGame() {
+function renderGame({ secondDay = false } = {}) {
   const map = new Map<string, string>();
+  const save = {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+  };
+  // Peach rush is offered from a browser's second day. Saved before the
+  // game's storage is made, which reads the days it opens with.
+  if (secondDay)
+    new GameStorage(save).saveDayProgress(
+      dayIndex(new Date(), STORAGE_EPOCH) - 1,
+      'serenade',
+      [],
+    );
+  const storage = new GameStorage(save);
   const data: GameData = {
     dictionary: createListDictionary([
       'serenade',
@@ -95,14 +109,10 @@ function renderGame() {
   return render(
     <Game
       flagging
+      rush={secondDay}
       data={data}
       audio={new NullAudioEngine()}
-      storage={
-        new GameStorage({
-          getItem: (k) => map.get(k) ?? null,
-          setItem: (k, v) => void map.set(k, v),
-        })
-      }
+      storage={storage}
     />,
   );
 }
@@ -137,10 +147,10 @@ async function suggest(word: string) {
 }
 
 describe('the flag beside a refused word', () => {
-  it('shows beside "Not in the word list." and no other line', () => {
+  it('shows beside the refusal, which names its word, and no other line', () => {
     renderGame();
     type('rand');
-    expect(stick()).toHaveTextContent('Not in the word list.');
+    expect(stick()).toHaveTextContent('rand: not in the word list.');
     expect(flag()).toBeInTheDocument();
 
     type('se');
@@ -174,7 +184,7 @@ describe('the flag beside a refused word', () => {
     fireEvent.keyDown(window, { key: 'Enter' });
     expect(stickSlots()).toBe(0);
     expect(ask()).toBeInTheDocument();
-    expect(stick()).toHaveTextContent('Not in the word list.');
+    expect(stick()).toHaveTextContent('rand: not in the word list.');
   });
 
   it.each([
@@ -196,7 +206,7 @@ describe('the flag beside a refused word', () => {
       expect(ask()).toBeNull();
       expect(posted).toEqual([]);
       expect(device.list()).toEqual([]);
-      expect(stick()).toHaveTextContent('Not in the word list.');
+      expect(stick()).toHaveTextContent('rand: not in the word list.');
       expect(flag()).toHaveFocus();
     },
   );
@@ -232,7 +242,7 @@ describe('the flag beside a refused word', () => {
     fireEvent.keyDown(ask()!, { key: 'Escape' });
     expect(flag()).toHaveFocus();
     fireEvent.keyDown(flag()!, { key: 'Enter' });
-    expect(stick()).toHaveTextContent('Not in the word list.');
+    expect(stick()).toHaveTextContent('rand: not in the word list.');
     expect(stick()).not.toHaveTextContent('Three letters or more.');
   });
 
@@ -251,7 +261,7 @@ describe('the flag beside a refused word', () => {
     expect(document.activeElement).not.toBe(flag());
   });
 
-  it("on Suggest, sends should-count with the board's day, and the line says sent", async () => {
+  it("on Suggest, sends should-count with the board's day, and the line names it, suggested", async () => {
     renderGame();
     await suggest('rand');
     expect(posted).toHaveLength(1);
@@ -264,33 +274,35 @@ describe('the flag beside a refused word', () => {
     expect(sent!.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(sent).not.toHaveProperty('rack');
     expect(ask()).toBeNull();
-    expect(stick()).toHaveTextContent('✓ Suggestion sent.');
-    expect(stick()).not.toHaveTextContent('Not in the word list.');
+    // Named as its refusal was, with no tick and no "Sent" (Antoine, 14
+    // December, as the app's well).
+    expect(stick()).toHaveTextContent('rand: suggested.');
+    expect(stick()).not.toHaveTextContent(/Waiting|✓|sent/);
+    expect(stick()).not.toHaveTextContent(/not in the word list/i);
     expect(stick().dataset.tone).toBe('success');
     expect(flag()).toBeNull();
-    expect(spoken()).toBe('Suggested. Sent.');
+    expect(spoken()).toBe('rand: suggested.');
     expect(screen.getByRole('group', { name: 'Letter tiles' })).toHaveFocus();
   });
 
-  it("doesn't say saved while the suggestion is still on its way", async () => {
+  it("doesn't say suggested while the suggestion is still on its way", async () => {
     makeDevice({ hold: true });
     renderGame();
     await suggest('rand');
     expect(posted).toHaveLength(1);
-    expect(stick()).not.toHaveTextContent(/saved/);
-    expect(stick()).not.toHaveTextContent(/sent/);
+    expect(stick()).not.toHaveTextContent(/suggested|Waiting/);
     await act(async () => release!());
     await settle();
-    expect(stick()).toHaveTextContent('✓ Suggestion sent.');
+    expect(stick()).toHaveTextContent('rand: suggested.');
   });
 
-  it('offline, says saved, not sent, and Your flags holds it waiting', async () => {
+  it('offline, says it waits to send, and Your flags holds it waiting', async () => {
     makeDevice({ online: false });
     renderGame();
     await suggest('rand');
     expect(posted).toEqual([]);
-    expect(stick()).toHaveTextContent("✓ Suggestion saved. It'll send later.");
-    expect(spoken()).toBe('Suggested. Waiting to send.');
+    expect(stick()).toHaveTextContent('rand: suggested. Waiting to send.');
+    expect(spoken()).toBe('rand: suggested. Waiting to send.');
     expect(device.list()).toMatchObject([
       { word: 'rand', reason: 'should-count', state: 'waiting' },
     ]);
@@ -301,17 +313,15 @@ describe('the flag beside a refused word', () => {
     ['switched off', 403],
     ['down', 503],
   ])(
-    "online, with the server %s, says saved and sends later, never 'when you're online'",
+    "online, with the server %s, says it waits to send, never 'when you're online'",
     async (_why, status) => {
       makeDevice({ status });
       renderGame();
       await suggest('rand');
       expect(posted).toHaveLength(1);
-      expect(stick()).toHaveTextContent(
-        "✓ Suggestion saved. It'll send later.",
-      );
+      expect(stick()).toHaveTextContent('rand: suggested. Waiting to send.');
       expect(stick()).not.toHaveTextContent(/online/);
-      expect(spoken()).toBe('Suggested. Waiting to send.');
+      expect(spoken()).toBe('rand: suggested. Waiting to send.');
     },
   );
 
@@ -319,9 +329,9 @@ describe('the flag beside a refused word', () => {
     renderGame();
     await suggest('rand');
     fireEvent.keyDown(window, { key: 's' });
-    expect(stick()).not.toHaveTextContent(/Suggestion/);
+    expect(stick()).not.toHaveTextContent(/suggested/);
     fireEvent.keyDown(window, { key: 'Backspace' });
-    expect(stick()).not.toHaveTextContent(/Suggestion/);
+    expect(stick()).not.toHaveTextContent(/suggested/);
   });
 
   it('leaves nothing behind when the player types on before the send answers', async () => {
@@ -332,14 +342,14 @@ describe('the flag beside a refused word', () => {
     await act(async () => release!());
     await settle();
     fireEvent.keyDown(window, { key: 'Backspace' });
-    expect(stick()).not.toHaveTextContent(/Suggestion|Not in the word list/);
+    expect(stick()).not.toHaveTextContent(/suggested|not in the word list/i);
   });
 
   it('is gone from a word this device already suggested, which is refused as before', async () => {
     renderGame();
     await suggest('rand');
     type('rand');
-    expect(stick()).toHaveTextContent('Not in the word list.');
+    expect(stick()).toHaveTextContent('rand: not in the word list.');
     expect(flag()).toBeNull();
   });
 
@@ -355,7 +365,7 @@ describe('the flag beside a refused word', () => {
     expect(device.full()).toBe(true);
     renderGame();
     type('rand');
-    expect(stick()).toHaveTextContent('Not in the word list.');
+    expect(stick()).toHaveTextContent('rand: not in the word list.');
     expect(flag()).toBeNull();
   });
 
@@ -369,5 +379,71 @@ describe('the flag beside a refused word', () => {
     // Endless deals either long word here, and DARN spells from both.
     expect(['serenade', 'dinosaur']).toContain(sent!.rack);
     expect(sent).not.toHaveProperty('day');
+  });
+});
+
+/*
+ * The flag's room (Antoine, 14 December, for the app's well and then this
+ * one): wherever the flag can show, a refusal keeps an empty space on its
+ * left as wide as the flag's on its right, so the words centre in the whole
+ * well and a long word never reaches the flag. The space stays when the flag
+ * is gone, so the words never move when it comes or goes. The other lines,
+ * and a run, which has no flag, keep the well's full width.
+ */
+describe("the refusal keeps the flag's room", () => {
+  const room = () => stick().hasAttribute('data-flag-room');
+
+  it('with the flag, and without it on a word already suggested', async () => {
+    renderGame();
+    type('rand');
+    expect(flag()).not.toBeNull();
+    expect(room(), 'with the flag').toBe(true);
+    await suggest('rand');
+    await settle();
+    expect(stick()).toHaveTextContent('rand: suggested.');
+    expect(room(), 'on the suggested line').toBe(false);
+    type('rand');
+    expect(flag()).toBeNull();
+    expect(stick()).toHaveTextContent('rand: not in the word list.');
+    expect(room(), 'without the flag').toBe(true);
+  });
+
+  it('and while the waiting list is full', async () => {
+    makeDevice({ online: false });
+    for (let i = 0; i < MAX_WAITING; i++) {
+      await device.flag({
+        word: `zz${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`,
+        reason: 'definition',
+        board: { day: '2026-07-01' },
+      });
+    }
+    renderGame();
+    type('rand');
+    expect(flag()).toBeNull();
+    expect(room()).toBe(true);
+  });
+
+  it('but not for a letter, another line, or a find', () => {
+    renderGame();
+    type('rand');
+    fireEvent.keyDown(window, { key: 's' });
+    expect(room(), 'a letter').toBe(false);
+    fireEvent.keyDown(window, { key: 'Backspace' });
+    type('se');
+    expect(room(), 'Three letters or more.').toBe(false);
+    type('sea');
+    expect(room(), 'a find').toBe(false);
+  });
+
+  it('and not in a run, which has no flag', () => {
+    renderGame({ secondDay: true });
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Peach rush, 1 minute/ }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    type('rand');
+    const runStick = document.querySelector<HTMLElement>('.board--run .stick')!;
+    expect(runStick).toHaveTextContent('rand: not in the word list.');
+    expect(runStick.hasAttribute('data-flag-room')).toBe(false);
   });
 });

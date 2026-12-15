@@ -64,12 +64,20 @@ import { FlagIcon } from './FlagControl.tsx';
  * the one that submits a word, would otherwise take: the line is gone the
  * moment a letter is placed, so there is never a word for it to submit.
  *
- * **"Not in the word list." has a flag at the well's trailing edge** (step 3),
- * which asks, through `onSuggest`, whether to suggest the word. The refusal is
- * drawn exactly as it is without one, centred: the flag is laid over the
- * well's edge, outside the line's flow, so it can never move the words, at
- * any text size (Antoine, 21 November). It goes when the refusal does, since
- * it is read from the refusal's own message.
+ * **A refusal, "rand: not in the word list.", has a flag at the well's
+ * trailing edge** (step 3), which asks, through `onSuggest`, whether to
+ * suggest the word. The refusal is drawn exactly as it is without one,
+ * centred: the flag is laid over the well's edge, outside the line's flow,
+ * so it can never move the words, at any text size (Antoine, 21 November).
+ * It goes when the refusal does, since it is read from the refusal's own
+ * message.
+ *
+ * **Wherever the flag can show, the refusal keeps its room** (Antoine, 14
+ * December, as in the app's well): an empty space on the left as wide as the
+ * flag's on the right, so the words centre in the whole well and a long word
+ * wraps rather than reach the flag. The space stays when the flag is gone, so
+ * the words never move when it comes or goes. Where no flag can show, as in a
+ * run or with the flag hidden, the well keeps its full width.
  *
  * There's no flag where there's no flag to make: where `Game` provides no
  * flags or no board, while the waiting list is full, and on a word this
@@ -117,11 +125,15 @@ export function ComposingStick({
       : null;
   // The word the refusal on show refused, if a flag can suggest it.
   const refused = empty && body?.kind === 'refused' ? body.word : null;
-  const suggestable =
+  // Whether a flag can show beside this refusal at all: then its room is
+  // kept, flag or no flag (Antoine, 14 December).
+  const flagRoom =
     refused !== null &&
     onSuggest !== undefined &&
     flagsUI !== null &&
-    flagsUI.board !== null &&
+    flagsUI.board !== null;
+  const suggestable =
+    flagRoom &&
     !flagsUI.flags.full() &&
     !flagList.some((f) => f.word === refused && f.reason === 'should-count');
   const line =
@@ -141,7 +153,12 @@ export function ComposingStick({
       </span>
     ));
   return (
-    <div className="stick" data-tone={state.message?.tone ?? 'info'}>
+    <div
+      className="stick"
+      data-tone={state.message?.tone ?? 'info'}
+      data-flag-room={flagRoom || undefined}
+      data-refused={refused !== null || undefined}
+    >
       {!empty ? (
         [...composedWord].map((letter, i) => (
           <span className="stick__slot" key={i}>
