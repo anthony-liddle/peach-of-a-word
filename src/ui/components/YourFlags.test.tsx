@@ -105,9 +105,11 @@ describe('Your flags', () => {
     expect(row!.querySelector('.flag__reason-line')).toHaveTextContent(
       'More common',
     );
-    // Its own piece, so it never breaks inside. The dot before it is drawn,
-    // not written, so it goes when the piece moves to a line of its own, as
-    // the app's row has it, and isn't read out.
+    // A line of its own under the reason, with no dot, so every waiting row
+    // has the same shape (Antoine, 14 December, for the website).
+    expect(row!.querySelector('.flag__reason-line')?.textContent).toBe(
+      'More common',
+    );
     expect(row!.querySelector('.flag__waiting')?.textContent).toBe(
       'Waiting to send',
     );

@@ -22,8 +22,8 @@ import type { Theme } from './useTheme.ts';
  * - Once flagged, its line: a 44px target inside the card, the filled flag
  *   beside the line's first words, and nothing scrolls sideways; reopened,
  *   the choices with the reason flagged ticked, and a 44px Your flags.
- * - Your flags: each word over its reason, and "· Waiting to send" whole, on
- *   the reason's line or on its own, never broken inside.
+ * - Your flags: each word over its reason, and on a waiting flag "Waiting
+ *   to send" whole, on a line of its own under the reason, with no dot.
  *
  * Made-up words; the flags live in a store of their own, and every request
  * goes to a fetch held here.
@@ -266,30 +266,21 @@ describe("the flag's look", () => {
                 lines(waiting),
                 '"Waiting to send" never broken inside',
               ).toHaveLength(1);
-              // Beside the reason, after the dot, with room for it; on a
-              // line of its own, without it, as the app's row: the dot is
-              // drawn outside the piece, where the line clips it.
+              // On a line of its own under the reason, every time, with no
+              // dot, so every waiting row has the same shape (Antoine, 14
+              // December, for the website).
               const w = waiting.getBoundingClientRect();
-              const said = reason.querySelector('.flag__reason-words')!;
-              const r = said.getBoundingClientRect();
-              const own = w.top >= r.bottom - 0.5;
-              if (own) {
-                expect(
-                  Math.abs(w.left - reason.getBoundingClientRect().left),
-                  'on its own line, at the line start',
-                ).toBeLessThanOrEqual(0.5);
-                expect(
-                  getComputedStyle(reason).overflowX,
-                  'the dot clipped at the line start',
-                ).not.toBe('visible');
-              } else {
-                expect(
-                  w.left - r.right,
-                  'room for the dot between the reason and the wait',
-                ).toBeGreaterThanOrEqual(8);
-              }
-              console.log(
-                `WAITING ${width} ${theme} ${textSize}: ${own ? 'own line' : 'beside'}`,
+              const r = reason.getBoundingClientRect();
+              expect(
+                w.top,
+                'under the reason, on a line of its own',
+              ).toBeGreaterThanOrEqual(r.bottom - 0.5);
+              expect(
+                Math.abs(w.left - r.left),
+                "at the reason's start",
+              ).toBeLessThanOrEqual(0.5);
+              expect(['none', 'normal'], 'no dot').toContain(
+                getComputedStyle(waiting, '::before').content,
               );
             }
           }

@@ -164,6 +164,39 @@ function words(): DOMRect {
   return range.getBoundingClientRect();
 }
 
+/**
+ * A wrapped line's lines, and how even they are: the shortest line's width
+ * over the longest's. A refusal wraps balanced (Antoine, 14 December), so no
+ * word is left alone on a line ("list." under "ruseaser: not in the word").
+ */
+function evenness(message: Element): { lines: number; ratio: number } {
+  const range = document.createRange();
+  range.selectNodeContents(message);
+  const byTop = new Map<number, { left: number; right: number }>();
+  for (const r of range.getClientRects()) {
+    if (r.width === 0) continue;
+    const top = Math.round(r.top);
+    const line = byTop.get(top);
+    byTop.set(
+      top,
+      line
+        ? {
+            left: Math.min(line.left, r.left),
+            right: Math.max(line.right, r.right),
+          }
+        : { left: r.left, right: r.right },
+    );
+  }
+  const widths = [...byTop.values()].map((l) => l.right - l.left);
+  return {
+    lines: widths.length,
+    ratio: Math.min(...widths) / Math.max(...widths),
+  };
+}
+
+/** A refusal on more than one line has its lines even. */
+const EVEN = 0.6;
+
 async function refuse() {
   await userEvent.keyboard(`${REFUSED}{Enter}`);
   await until(() => stick().querySelector('.message'));
@@ -248,6 +281,12 @@ describe('the refusal stays where it is, with the flag beside it', () => {
             'the longest word: whole, not cut short by the clamp',
           ).toBeLessThanOrEqual(long.clientHeight + 0.5);
           expect(stick().getBoundingClientRect().height).toBe(empty.height);
+          const longEven = evenness(long);
+          if (longEven.lines > 1)
+            expect(
+              longEven.ratio,
+              'the longest word: wrapped, its lines even',
+            ).toBeGreaterThanOrEqual(EVEN);
 
           // The same refusal with no flag: this device has suggested it.
           await deviceFlags().flag({
@@ -274,7 +313,7 @@ describe('the refusal stays where it is, with the flag beside it', () => {
           ).toBeLessThanOrEqual(document.documentElement.clientWidth);
 
           console.log(
-            `REFUSED ${width} ${theme} ${textSize} words=${withFlag.left.toFixed(1)}..${withFlag.right.toFixed(1)} flag=${f.left.toFixed(1)}..${f.right.toFixed(1)} gap=${(f.left - withFlag.right).toFixed(1)} longest=${l.left.toFixed(1)}..${l.right.toFixed(1)} gap=${(lf.left - l.right).toFixed(1)}`,
+            `REFUSED ${width} ${theme} ${textSize} words=${withFlag.left.toFixed(1)}..${withFlag.right.toFixed(1)} flag=${f.left.toFixed(1)}..${f.right.toFixed(1)} gap=${(f.left - withFlag.right).toFixed(1)} longest=${l.left.toFixed(1)}..${l.right.toFixed(1)} gap=${(lf.left - l.right).toFixed(1)} lines=${longEven.lines} even=${longEven.ratio.toFixed(2)}`,
           );
         });
       }
@@ -321,6 +360,12 @@ describe('the refusal names its word, whole and centred, as the page ships', () 
               `${word}: whole, not cut short by the clamp`,
             ).toBeLessThanOrEqual(message.clientHeight + 0.5);
             expect(lines, `${word}: lines`).toBeLessThanOrEqual(3);
+            const even = evenness(message);
+            if (even.lines > 1)
+              expect(
+                even.ratio,
+                `${word}: wrapped, its lines even`,
+              ).toBeGreaterThanOrEqual(EVEN);
             expect(
               Math.abs((w.left + w.right) / 2 - (s.left + s.right) / 2),
               `${word}: centred in the well`,
