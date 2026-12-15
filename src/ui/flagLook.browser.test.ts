@@ -264,8 +264,33 @@ describe("the flag's look", () => {
             if (waiting) {
               expect(
                 lines(waiting),
-                '"· Waiting to send" never broken inside',
+                '"Waiting to send" never broken inside',
               ).toHaveLength(1);
+              // Beside the reason, after the dot, with room for it; on a
+              // line of its own, without it, as the app's row: the dot is
+              // drawn outside the piece, where the line clips it.
+              const w = waiting.getBoundingClientRect();
+              const said = reason.querySelector('.flag__reason-words')!;
+              const r = said.getBoundingClientRect();
+              const own = w.top >= r.bottom - 0.5;
+              if (own) {
+                expect(
+                  Math.abs(w.left - reason.getBoundingClientRect().left),
+                  'on its own line, at the line start',
+                ).toBeLessThanOrEqual(0.5);
+                expect(
+                  getComputedStyle(reason).overflowX,
+                  'the dot clipped at the line start',
+                ).not.toBe('visible');
+              } else {
+                expect(
+                  w.left - r.right,
+                  'room for the dot between the reason and the wait',
+                ).toBeGreaterThanOrEqual(8);
+              }
+              console.log(
+                `WAITING ${width} ${theme} ${textSize}: ${own ? 'own line' : 'beside'}`,
+              );
             }
           }
           expect(

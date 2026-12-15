@@ -105,9 +105,11 @@ describe('Your flags', () => {
     expect(row!.querySelector('.flag__reason-line')).toHaveTextContent(
       'More common',
     );
-    // One piece, "Waiting to send" after its dot, so it never breaks inside.
-    expect(row!.querySelector('.flag__waiting')).toHaveTextContent(
-      '· Waiting to send',
+    // Its own piece, so it never breaks inside. The dot before it is drawn,
+    // not written, so it goes when the piece moves to a line of its own, as
+    // the app's row has it, and isn't read out.
+    expect(row!.querySelector('.flag__waiting')?.textContent).toBe(
+      'Waiting to send',
     );
     expect(
       within(row!).getByRole('button', { name: 'Take back' }),
