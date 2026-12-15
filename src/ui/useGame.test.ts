@@ -650,32 +650,32 @@ describe('a refused word', () => {
     });
   });
 
-  it('becomes the confirmation once suggested and sent, and says so', () => {
+  it('becomes the confirmation once suggested and sent, naming the word, and says it as shown', () => {
     const { result, type } = play();
     type('rand');
     act(() => result.current.suggested('rand', true));
     const { message, announcement } = result.current.state;
     expect(message).toEqual({
-      body: { kind: 'plain', text: '✓ Suggestion sent.' },
+      body: { kind: 'plain', text: 'rand: suggested.' },
       tone: 'success',
     });
     expect(announcement.body).toEqual({
       kind: 'plain',
-      text: 'Suggested. Sent.',
+      text: 'rand: suggested.',
     });
   });
 
-  it("says saved, not sent, when the suggestion couldn't go yet", () => {
+  it("says it waits to send when the suggestion couldn't go yet", () => {
     const { result, type } = play();
     type('rand');
     act(() => result.current.suggested('rand', false));
     expect(result.current.state.message?.body).toEqual({
       kind: 'plain',
-      text: "✓ Suggestion saved. It'll send later.",
+      text: 'rand: suggested. Waiting to send.',
     });
     expect(result.current.state.announcement.body).toEqual({
       kind: 'plain',
-      text: 'Suggested. Waiting to send.',
+      text: 'rand: suggested. Waiting to send.',
     });
   });
 

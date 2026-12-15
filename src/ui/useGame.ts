@@ -491,13 +491,13 @@ export function reduceSlice(slice: Slice, action: Action): Slice {
       ) {
         return slice;
       }
-      const text = suggestedLine(action.sent);
+      const text = suggestedLine(action.word, action.sent);
       return {
         ...slice,
         message: { body: { kind: 'plain', text }, tone: 'success' },
         announcement: bump(slice.announcement, {
           kind: 'plain',
-          text: suggestedSpoken(action.sent),
+          text: suggestedSpoken(action.word, action.sent),
         }),
       };
     }

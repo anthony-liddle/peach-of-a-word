@@ -189,14 +189,15 @@ describe('Your flags, from a card', () => {
     });
   }
 
-  it("opens over the card from its line, and Escape leaves the card open, with focus on the line's link", async () => {
+  it('opens over the card from under the reopened choices, and Escape leaves the card open, with focus on its line', async () => {
     await flagSeaFromItsCard();
-    const link = screen.getByRole('button', { name: 'Your flags' });
-    fireEvent.click(link);
+    const line = screen.getByRole('button', { name: 'Flagged: rarer' });
+    fireEvent.click(line);
+    fireEvent.click(screen.getByRole('button', { name: 'Your flags' }));
     expect(list()).toBeInTheDocument();
     fireEvent.keyDown(list()!, { key: 'Escape' });
     expect(list()).toBeNull();
     expect(screen.getByRole('dialog', { name: 'sea' })).toBeInTheDocument();
-    expect(link).toHaveFocus();
+    expect(line).toHaveFocus();
   });
 });

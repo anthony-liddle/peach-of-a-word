@@ -261,7 +261,7 @@ describe('the flag beside a refused word', () => {
     expect(document.activeElement).not.toBe(flag());
   });
 
-  it("on Suggest, sends should-count with the board's day, and the line says sent", async () => {
+  it("on Suggest, sends should-count with the board's day, and the line names it, suggested", async () => {
     renderGame();
     await suggest('rand');
     expect(posted).toHaveLength(1);
@@ -274,33 +274,35 @@ describe('the flag beside a refused word', () => {
     expect(sent!.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(sent).not.toHaveProperty('rack');
     expect(ask()).toBeNull();
-    expect(stick()).toHaveTextContent('✓ Suggestion sent.');
+    // Named as its refusal was, with no tick and no "Sent" (Antoine, 14
+    // December, as the app's well).
+    expect(stick()).toHaveTextContent('rand: suggested.');
+    expect(stick()).not.toHaveTextContent(/Waiting|✓|sent/);
     expect(stick()).not.toHaveTextContent(/not in the word list/i);
     expect(stick().dataset.tone).toBe('success');
     expect(flag()).toBeNull();
-    expect(spoken()).toBe('Suggested. Sent.');
+    expect(spoken()).toBe('rand: suggested.');
     expect(screen.getByRole('group', { name: 'Letter tiles' })).toHaveFocus();
   });
 
-  it("doesn't say saved while the suggestion is still on its way", async () => {
+  it("doesn't say suggested while the suggestion is still on its way", async () => {
     makeDevice({ hold: true });
     renderGame();
     await suggest('rand');
     expect(posted).toHaveLength(1);
-    expect(stick()).not.toHaveTextContent(/saved/);
-    expect(stick()).not.toHaveTextContent(/sent/);
+    expect(stick()).not.toHaveTextContent(/suggested|Waiting/);
     await act(async () => release!());
     await settle();
-    expect(stick()).toHaveTextContent('✓ Suggestion sent.');
+    expect(stick()).toHaveTextContent('rand: suggested.');
   });
 
-  it('offline, says saved, not sent, and Your flags holds it waiting', async () => {
+  it('offline, says it waits to send, and Your flags holds it waiting', async () => {
     makeDevice({ online: false });
     renderGame();
     await suggest('rand');
     expect(posted).toEqual([]);
-    expect(stick()).toHaveTextContent("✓ Suggestion saved. It'll send later.");
-    expect(spoken()).toBe('Suggested. Waiting to send.');
+    expect(stick()).toHaveTextContent('rand: suggested. Waiting to send.');
+    expect(spoken()).toBe('rand: suggested. Waiting to send.');
     expect(device.list()).toMatchObject([
       { word: 'rand', reason: 'should-count', state: 'waiting' },
     ]);
@@ -311,17 +313,15 @@ describe('the flag beside a refused word', () => {
     ['switched off', 403],
     ['down', 503],
   ])(
-    "online, with the server %s, says saved and sends later, never 'when you're online'",
+    "online, with the server %s, says it waits to send, never 'when you're online'",
     async (_why, status) => {
       makeDevice({ status });
       renderGame();
       await suggest('rand');
       expect(posted).toHaveLength(1);
-      expect(stick()).toHaveTextContent(
-        "✓ Suggestion saved. It'll send later.",
-      );
+      expect(stick()).toHaveTextContent('rand: suggested. Waiting to send.');
       expect(stick()).not.toHaveTextContent(/online/);
-      expect(spoken()).toBe('Suggested. Waiting to send.');
+      expect(spoken()).toBe('rand: suggested. Waiting to send.');
     },
   );
 
@@ -329,9 +329,9 @@ describe('the flag beside a refused word', () => {
     renderGame();
     await suggest('rand');
     fireEvent.keyDown(window, { key: 's' });
-    expect(stick()).not.toHaveTextContent(/Suggestion/);
+    expect(stick()).not.toHaveTextContent(/suggested/);
     fireEvent.keyDown(window, { key: 'Backspace' });
-    expect(stick()).not.toHaveTextContent(/Suggestion/);
+    expect(stick()).not.toHaveTextContent(/suggested/);
   });
 
   it('leaves nothing behind when the player types on before the send answers', async () => {
@@ -342,7 +342,7 @@ describe('the flag beside a refused word', () => {
     await act(async () => release!());
     await settle();
     fireEvent.keyDown(window, { key: 'Backspace' });
-    expect(stick()).not.toHaveTextContent(/Suggestion|not in the word list/i);
+    expect(stick()).not.toHaveTextContent(/suggested|not in the word list/i);
   });
 
   it('is gone from a word this device already suggested, which is refused as before', async () => {
@@ -400,7 +400,7 @@ describe("the refusal keeps the flag's room", () => {
     expect(room(), 'with the flag').toBe(true);
     await suggest('rand');
     await settle();
-    expect(stick()).toHaveTextContent('✓ Suggestion sent.');
+    expect(stick()).toHaveTextContent('rand: suggested.');
     expect(room(), 'on the suggested line').toBe(false);
     type('rand');
     expect(flag()).toBeNull();

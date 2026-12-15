@@ -150,14 +150,41 @@ export function suggestQuestion(word: string): string {
  * "when you're online" would be false with the server busy or switched off
  * (Antoine, 23 November). The app uses the same line.
  */
-export function suggestedLine(sent: boolean): string {
+export function suggestedLine(_word: string, sent: boolean): string {
   return sent ? '✓ Suggestion sent.' : "✓ Suggestion saved. It'll send later.";
 }
 
 /** What the live region says: "Suggested.", then the state, as a card's flag says it. */
-export function suggestedSpoken(sent: boolean): string {
+export function suggestedSpoken(_word: string, sent: boolean): string {
   return sent ? 'Suggested. Sent.' : 'Suggested. Waiting to send.';
 }
+
+// Declared for the tests ahead of the look they test (Antoine, 14 December).
+const notYet = (): never => {
+  throw new Error('not built yet');
+};
+export interface FlagChoiceGroup {
+  heading: string;
+  choices: { reason: FlagReason; flagged: boolean }[];
+}
+export const choicesFor = (
+  _card: CardKind,
+  _grade: Grade | null,
+  _flagged: ReadonlySet<FlagReason>,
+): FlagChoiceGroup[] => notYet();
+export const flaggedLine = (
+  _reasons: readonly FlagReason[],
+  _waiting: boolean,
+): string => notYet();
+export const flaggedSpoken = (_sent: boolean): string => notYet();
+export const flaggedHint = (_reasonsLeft: boolean): string => notYet();
+export const choiceFlagged = (_choice: string): string => notYet();
+export const reasonLine = (_reason: FlagReason): string => notYet();
+export const rowSpoken = (
+  _word: string,
+  _reason: FlagReason,
+  _waiting: boolean,
+): string => notYet();
 
 /**
  * The date of a daily board, as the server reads it back: the day whose
