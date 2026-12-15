@@ -145,7 +145,7 @@ describe('the flag, hidden', () => {
     renderGame();
     type('ras');
     expect(document.querySelector('.stick')?.textContent).toContain(
-      'Not in the word list.',
+      'ras: not in the word list.',
     );
     expect(
       screen.queryByRole('button', { name: 'Suggest this word' }),

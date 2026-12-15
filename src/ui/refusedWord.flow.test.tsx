@@ -13,7 +13,7 @@ import { createFlags, MAX_WAITING, type Flags } from '@/flags/flags.ts';
 
 /*
  * The refused word's flag, through the whole game (step 3): a flag at the
- * well's edge beside "Not in the word list." only, a popup that asks first,
+ * well's edge beside the refusal, "rand: not in the word list.", only, a popup that asks first,
  * and nothing sent without its Suggest. Then the line says sent, or saved.
  *
  * A made-up board, SERENADE, whose list doesn't hold RAND or DARN; Endless
@@ -137,10 +137,10 @@ async function suggest(word: string) {
 }
 
 describe('the flag beside a refused word', () => {
-  it('shows beside "Not in the word list." and no other line', () => {
+  it('shows beside the refusal, which names its word, and no other line', () => {
     renderGame();
     type('rand');
-    expect(stick()).toHaveTextContent('Not in the word list.');
+    expect(stick()).toHaveTextContent('rand: not in the word list.');
     expect(flag()).toBeInTheDocument();
 
     type('se');
@@ -174,7 +174,7 @@ describe('the flag beside a refused word', () => {
     fireEvent.keyDown(window, { key: 'Enter' });
     expect(stickSlots()).toBe(0);
     expect(ask()).toBeInTheDocument();
-    expect(stick()).toHaveTextContent('Not in the word list.');
+    expect(stick()).toHaveTextContent('rand: not in the word list.');
   });
 
   it.each([
@@ -196,7 +196,7 @@ describe('the flag beside a refused word', () => {
       expect(ask()).toBeNull();
       expect(posted).toEqual([]);
       expect(device.list()).toEqual([]);
-      expect(stick()).toHaveTextContent('Not in the word list.');
+      expect(stick()).toHaveTextContent('rand: not in the word list.');
       expect(flag()).toHaveFocus();
     },
   );
@@ -232,7 +232,7 @@ describe('the flag beside a refused word', () => {
     fireEvent.keyDown(ask()!, { key: 'Escape' });
     expect(flag()).toHaveFocus();
     fireEvent.keyDown(flag()!, { key: 'Enter' });
-    expect(stick()).toHaveTextContent('Not in the word list.');
+    expect(stick()).toHaveTextContent('rand: not in the word list.');
     expect(stick()).not.toHaveTextContent('Three letters or more.');
   });
 
@@ -265,7 +265,7 @@ describe('the flag beside a refused word', () => {
     expect(sent).not.toHaveProperty('rack');
     expect(ask()).toBeNull();
     expect(stick()).toHaveTextContent('✓ Suggestion sent.');
-    expect(stick()).not.toHaveTextContent('Not in the word list.');
+    expect(stick()).not.toHaveTextContent(/not in the word list/i);
     expect(stick().dataset.tone).toBe('success');
     expect(flag()).toBeNull();
     expect(spoken()).toBe('Suggested. Sent.');
@@ -332,14 +332,14 @@ describe('the flag beside a refused word', () => {
     await act(async () => release!());
     await settle();
     fireEvent.keyDown(window, { key: 'Backspace' });
-    expect(stick()).not.toHaveTextContent(/Suggestion|Not in the word list/);
+    expect(stick()).not.toHaveTextContent(/Suggestion|not in the word list/i);
   });
 
   it('is gone from a word this device already suggested, which is refused as before', async () => {
     renderGame();
     await suggest('rand');
     type('rand');
-    expect(stick()).toHaveTextContent('Not in the word list.');
+    expect(stick()).toHaveTextContent('rand: not in the word list.');
     expect(flag()).toBeNull();
   });
 
@@ -355,7 +355,7 @@ describe('the flag beside a refused word', () => {
     expect(device.full()).toBe(true);
     renderGame();
     type('rand');
-    expect(stick()).toHaveTextContent('Not in the word list.');
+    expect(stick()).toHaveTextContent('rand: not in the word list.');
     expect(flag()).toBeNull();
   });
 

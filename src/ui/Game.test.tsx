@@ -326,10 +326,9 @@ describe('Game', () => {
     // 'rns' is formable but not in ENABLE.
     type('rns');
     fireEvent.keyDown(window, { key: 'Enter' });
-    // The message shows in both the visible line and the live region.
-    expect(screen.getAllByText(/not in the word list/i).length).toBeGreaterThan(
-      0,
-    );
+    // The message shows in both the visible line and the live region, and
+    // names the word it refused.
+    expect(screen.getAllByText('rns: not in the word list.')).toHaveLength(2);
   });
 
   function findWord(text: string): HTMLElement {
@@ -1082,8 +1081,8 @@ describe("Game the well's line", () => {
  */
 describe("Game the well's line opens its card", () => {
   const stick = () => document.querySelector('.stick') as HTMLElement;
-  // The line itself, as a button. "Not in the word list." also has the
-  // refused word's flag in the well, which opens no card.
+  // The line itself, as a button. A refusal ("rns: not in the word list.")
+  // also has the refused word's flag in the well, which opens no card.
   const lineButton = () =>
     document.querySelector<HTMLButtonElement>('.stick .stick__open');
   const find = (word: string) => {
@@ -1931,8 +1930,8 @@ describe('Game message in the tray', () => {
   it('shows the message inside the well, not in a row of its own', () => {
     renderGame();
     reject();
-    expect(stick().querySelector('.message')?.textContent).toMatch(
-      /not in the word list/i,
+    expect(stick().querySelector('.message')?.textContent).toBe(
+      'rns: not in the word list.',
     );
     // The old standalone row below the controls is gone: the well is the only
     // place a message renders now.
@@ -1971,7 +1970,7 @@ describe('Game message in the tray', () => {
     reject();
     const region = document.querySelector('[role="status"]') as HTMLElement;
     const before = region.textContent;
-    expect(before).toMatch(/not in the word list/i);
+    expect(before).toBe('rns: not in the word list.');
 
     fireEvent.keyDown(window, { key: 's' });
     expect(region.textContent).toBe(before);

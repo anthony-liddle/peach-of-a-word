@@ -99,14 +99,14 @@ beforeEach(() => {
 });
 
 describe('the same line twice, on the board', () => {
-  it('"Not in the word list." twice is a new node each time', () => {
+  it('"rand: not in the word list." twice is a new node each time', () => {
     renderGame();
     type('rand');
     const first = held(boardRegion());
-    expect(first.text).toBe('Not in the word list.');
+    expect(first.text).toBe('rand: not in the word list.');
     type('rand');
     const second = held(boardRegion());
-    expect(second.text).toBe('Not in the word list.');
+    expect(second.text).toBe('rand: not in the word list.');
     expect(second.node).not.toBe(first.node);
   });
 
@@ -134,7 +134,7 @@ describe('the same line twice, on the board', () => {
 });
 
 describe('the same line twice, in a run', () => {
-  it('"Not in the word list." twice is a new node each time', () => {
+  it('"rand: not in the word list." twice is a new node each time', () => {
     renderGame({ secondDay: true });
     fireEvent.click(
       screen.getByRole('button', { name: /^Peach rush, 1 minute/ }),
@@ -142,10 +142,10 @@ describe('the same line twice, in a run', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     type('rand');
     const first = held(runRegion());
-    expect(first.text).toBe('Not in the word list.');
+    expect(first.text).toBe('rand: not in the word list.');
     type('rand');
     const second = held(runRegion());
-    expect(second.text).toBe('Not in the word list.');
+    expect(second.text).toBe('rand: not in the word list.');
     expect(second.node).not.toBe(first.node);
   });
 });

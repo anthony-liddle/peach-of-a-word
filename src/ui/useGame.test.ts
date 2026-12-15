@@ -619,16 +619,19 @@ describe('a refused word', () => {
     return { result, type };
   }
 
-  it('carries the word, and still reads and says "Not in the word list."', () => {
+  it('carries the word, and reads and says it: "rand: not in the word list."', () => {
     const { result, type } = play();
     type('rand');
     const { message, announcement } = result.current.state;
     expect(message?.body).toEqual({ kind: 'refused', word: 'rand' });
     expect(message?.tone).toBe('error');
-    expect(messageText(message!, 'cute')).toBe('Not in the word list.');
+    expect(messageText(message!, 'cute')).toBe('rand: not in the word list.');
+    expect(messageText(message!, 'letterpress')).toBe(
+      'rand: not in the word list.',
+    );
     expect(announcement.body).toEqual({
       kind: 'plain',
-      text: 'Not in the word list.',
+      text: 'rand: not in the word list.',
     });
   });
 

@@ -22,9 +22,10 @@ import type { Theme } from './useTheme.ts';
  * and presses no keys, so the two things Antoine holds the flag to are
  * checked here, in Chromium, Firefox and WebKit:
  *
- * - "Not in the word list." stays exactly where it is with no flag, centred,
- *   at the default and the largest text size. Measured from the words
- *   themselves, a range over the text, since the line's box spans the well.
+ * - The refusal ("user: not in the word list.") stays exactly where it is
+ *   with no flag, centred, at the default and the largest text size.
+ *   Measured from the words themselves, a range over the text, since the
+ *   line's box spans the well.
  *   "No flag" is the same word refused again once this device has suggested
  *   it, so the two are the same mount, the same text and the same well.
  * - Nothing is sent without the popup's Suggest, by any key, and after the
@@ -37,6 +38,8 @@ import type { Theme } from './useTheme.ts';
 const COMMON = ['reassure', 'sure', 'ease'];
 const MYTHIC = ['reseaus', 'res'];
 const REFUSED = 'user';
+/** The refusal, which names the word it refused. */
+const REFUSAL = `${REFUSED}: not in the word list.`;
 
 function fakeData(): GameData {
   return {
@@ -98,7 +101,7 @@ afterEach(() => {
   deviceFlags().refresh();
 });
 
-function mountGame(theme: Theme, textSize: TextSize) {
+function mountGame(theme: Theme, textSize: TextSize, flagging = true) {
   const style = document.createElement('style');
   style.id = 'game-css';
   style.textContent = css;
@@ -112,8 +115,9 @@ function mountGame(theme: Theme, textSize: TextSize) {
   flushSync(() =>
     root!.render(
       createElement(Game, {
-        // The flag ships hidden (`FLAGGING_SHOWN`); these tests hold it shown.
-        flagging: true,
+        // The flag ships hidden (`FLAGGING_SHOWN`); these tests hold it
+        // shown, but for the one that plays the page as it ships.
+        flagging,
         data: fakeData(),
         audio: new NullAudioEngine(),
         storage: new GameStorage(fakeStore()),
@@ -152,7 +156,7 @@ const ask = () => document.querySelector<HTMLElement>('[role="alertdialog"]');
 /** The refusal's words, measured from the text itself. */
 function words(): DOMRect {
   const message = stick().querySelector('.message')!;
-  expect(message.textContent).toBe('Not in the word list.');
+  expect(message.textContent).toBe(REFUSAL);
   const range = document.createRange();
   range.selectNodeContents(message);
   return range.getBoundingClientRect();
@@ -164,7 +168,7 @@ async function refuse() {
   await settled();
 }
 
-describe('"Not in the word list." stays where it is, with the flag beside it', () => {
+describe('the refusal stays where it is, with the flag beside it', () => {
   for (const width of [320, 390]) {
     for (const theme of ['cute', 'letterpress'] as const) {
       for (const textSize of ['regular', 'largest'] as const) {
@@ -239,6 +243,65 @@ describe('"Not in the word list." stays where it is, with the flag beside it', (
   }
 });
 
+/**
+ * The refusal names its word (Antoine, 14 December: "naming the word helps
+ * without the flag"), so the line runs from 24 characters to 31 at the
+ * longest word, eight letters. As the page ships, with no flag: the line is
+ * whole, never cut short by the well's three-line clamp, centred, and inside
+ * the well, with a 3-letter word and an 8-letter one.
+ */
+describe('the refusal names its word, whole and centred, as the page ships', () => {
+  for (const width of [320, 390]) {
+    for (const theme of ['cute', 'letterpress'] as const) {
+      for (const textSize of ['regular', 'largest'] as const) {
+        test(`${width}px, ${theme}, ${textSize} text`, async () => {
+          await page.viewport(width, 800);
+          mountGame(theme, textSize, false);
+          const empty = (await until(() => stick())).getBoundingClientRect();
+          for (const word of ['sur', 'ruseaser']) {
+            await userEvent.keyboard(`${word}{Enter}`);
+            await until(() => stick().querySelector('.message'));
+            await settled();
+            expect(flagButton(), 'no flag as the page ships').toBeNull();
+            const message = stick().querySelector<HTMLElement>('.message')!;
+            expect(message.textContent).toBe(`${word}: not in the word list.`);
+            const range = document.createRange();
+            range.selectNodeContents(message);
+            const w = range.getBoundingClientRect();
+            const lines = new Set(
+              [...range.getClientRects()].map((r) => Math.round(r.top)),
+            ).size;
+            const s = stick().getBoundingClientRect();
+            expect(
+              message.scrollHeight,
+              `${word}: whole, not cut short by the clamp`,
+            ).toBeLessThanOrEqual(message.clientHeight + 0.5);
+            expect(lines, `${word}: lines`).toBeLessThanOrEqual(3);
+            expect(
+              Math.abs((w.left + w.right) / 2 - (s.left + s.right) / 2),
+              `${word}: centred in the well`,
+            ).toBeLessThanOrEqual(0.5);
+            expect(w.left, `${word}: inside the well`).toBeGreaterThanOrEqual(
+              s.left,
+            );
+            expect(w.right, `${word}: inside the well`).toBeLessThanOrEqual(
+              s.right,
+            );
+            expect(s.height, "the well's height").toBe(empty.height);
+            expect(
+              document.documentElement.scrollWidth,
+              'no sideways scroll',
+            ).toBeLessThanOrEqual(document.documentElement.clientWidth);
+            console.log(
+              `NAMED ${width} ${theme} ${textSize} ${word.length} lines=${lines} words=${w.left.toFixed(1)}..${w.right.toFixed(1)} well=${s.left.toFixed(1)}..${s.right.toFixed(1)}`,
+            );
+          }
+        });
+      }
+    }
+  }
+});
+
 describe('the popup, by key and by pointer', () => {
   async function open() {
     await page.viewport(390, 800);
@@ -282,7 +345,7 @@ describe('the popup, by key and by pointer', () => {
     await open();
     await userEvent.keyboard('{Escape}');
     await until(() => (ask() ? null : true));
-    expect(stick().textContent).toContain('Not in the word list.');
+    expect(stick().textContent).toContain(REFUSAL);
     await answersAsWithNoFlag();
   });
 
@@ -332,7 +395,7 @@ describe('the popup, by key and by pointer', () => {
       await userEvent.keyboard(key);
       await until(ask);
       expect(document.activeElement).toBe(cancel());
-      expect(stick().textContent).toContain('Not in the word list.');
+      expect(stick().textContent).toContain(REFUSAL);
 
       await userEvent.keyboard(key);
       await until(() => (ask() ? null : true));
