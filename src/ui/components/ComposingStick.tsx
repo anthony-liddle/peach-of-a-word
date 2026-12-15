@@ -157,6 +157,7 @@ export function ComposingStick({
       className="stick"
       data-tone={state.message?.tone ?? 'info'}
       data-flag-room={flagRoom || undefined}
+      data-refused={refused !== null || undefined}
     >
       {!empty ? (
         [...composedWord].map((letter, i) => (

@@ -1155,6 +1155,11 @@ button {
 /* The tone is on the stick now, not on the message: the stick already read it
    for the error nudge, and one attribute driving both keeps the shake and the
    ink from ever disagreeing about whether a rejection happened. */
+/* A refusal that wraps has its lines even, so no word is left alone on the
+   second ("list." under "ruseaser: not in the word"), Antoine, 14 December. */
+.stick[data-refused] .message {
+  text-wrap: balance;
+}
 .stick[data-tone='error'] .message {
   color: var(--error-deep);
 }
@@ -2636,31 +2641,20 @@ footer.colophon a {
   color: var(--ink);
   overflow-wrap: anywhere;
 }
-/* The reason, and on a waiting flag "Waiting to send" after a dot, or on a
-   line of its own without it where it doesn't fit, as the app's row. The dot
-   is drawn in the gap before the piece; at a line's start that's outside the
-   line, which clips it. */
-.flag__reason-line {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 1.1em;
-  overflow: hidden;
+/* The reason, and on a waiting flag "Waiting to send" on a line of its own
+   under it, every time, with no dot, so every waiting row has the same shape
+   (Antoine, 14 December, for the website). */
+.flag__reason-line,
+.flag__waiting {
+  display: block;
   font-size: 0.78rem;
+}
+.flag__reason-line {
   color: var(--ink-faint);
 }
 .flag__waiting {
-  position: relative;
   white-space: nowrap;
   color: var(--accent-deep);
-}
-.flag__waiting::before {
-  content: '·';
-  content: '·' / '';
-  position: absolute;
-  right: 100%;
-  width: 1.1em;
-  text-align: center;
-  color: var(--ink-faint);
 }
 .flag__take-back {
   min-height: 2.75rem;

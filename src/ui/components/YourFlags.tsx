@@ -10,10 +10,11 @@ import { reasonLine, rowSpoken, WAITING } from '@/flags/model.ts';
  * Settings' row, or over a card from its line; the caller puts the focus back
  * where it came from.
  *
- * Each flag, newest first: the word over its reason, "· Waiting to send"
- * only on a flag that waits, and Take back beside it (Antoine, 14 December,
- * as the app's #181). No row says Sent, the usual case. Taking back the last
- * one closes it.
+ * Each flag, newest first: the word over its reason, and Take back beside it
+ * (Antoine, 14 December, as the app's #181). Only a flag that waits says so,
+ * "Waiting to send" on a line of its own under the reason, every time, so
+ * every waiting row has the same shape. No row says Sent, the usual case.
+ * Taking back the last one closes it.
  */
 export function YourFlags({
   onClose,
@@ -94,19 +95,14 @@ export function YourFlags({
               <span className="flag__what">
                 <span className="flag__word">{f.word}</span>
                 <span className="flag__reason-line">
-                  <span className="flag__reason-words">
-                    {reasonLine(f.reason)}
-                  </span>
-                  {f.state === 'waiting' && (
-                    <>
-                      {' '}
-                      {/* Its own piece, never broken inside: after a dot on
-                          the reason's line, or on a line of its own without
-                          it, as the app's row. The dot is drawn. */}
-                      <span className="flag__waiting">{WAITING}</span>
-                    </>
-                  )}
+                  {reasonLine(f.reason)}
                 </span>
+                {/* On a line of its own under the reason, every time, with
+                    no dot, so every waiting row has the same shape (Antoine,
+                    14 December, for the website). */}
+                {f.state === 'waiting' && (
+                  <span className="flag__waiting">{WAITING}</span>
+                )}
               </span>
               <button
                 type="button"
