@@ -8,6 +8,7 @@ import {
 import type { GameData } from '@/data/gameData.ts';
 import { NullAudioEngine } from '@/audio/AudioEngine.ts';
 import { GameStorage } from '@/persistence/storage.ts';
+import { dayIndex, STORAGE_EPOCH } from '@/engine/index.ts';
 import { useDefinitions } from './useDefinitions.ts';
 import { createFlags, MAX_WAITING, type Flags } from '@/flags/flags.ts';
 
@@ -67,8 +68,21 @@ beforeEach(() => {
   });
 });
 
-function renderGame() {
+function renderGame({ secondDay = false } = {}) {
   const map = new Map<string, string>();
+  const save = {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+  };
+  // Peach rush is offered from a browser's second day. Saved before the
+  // game's storage is made, which reads the days it opens with.
+  if (secondDay)
+    new GameStorage(save).saveDayProgress(
+      dayIndex(new Date(), STORAGE_EPOCH) - 1,
+      'serenade',
+      [],
+    );
+  const storage = new GameStorage(save);
   const data: GameData = {
     dictionary: createListDictionary([
       'serenade',
@@ -95,14 +109,10 @@ function renderGame() {
   return render(
     <Game
       flagging
+      rush={secondDay}
       data={data}
       audio={new NullAudioEngine()}
-      storage={
-        new GameStorage({
-          getItem: (k) => map.get(k) ?? null,
-          setItem: (k, v) => void map.set(k, v),
-        })
-      }
+      storage={storage}
     />,
   );
 }
@@ -369,5 +379,71 @@ describe('the flag beside a refused word', () => {
     // Endless deals either long word here, and DARN spells from both.
     expect(['serenade', 'dinosaur']).toContain(sent!.rack);
     expect(sent).not.toHaveProperty('day');
+  });
+});
+
+/*
+ * The flag's room (Antoine, 14 December, for the app's well and then this
+ * one): wherever the flag can show, a refusal keeps an empty space on its
+ * left as wide as the flag's on its right, so the words centre in the whole
+ * well and a long word never reaches the flag. The space stays when the flag
+ * is gone, so the words never move when it comes or goes. The other lines,
+ * and a run, which has no flag, keep the well's full width.
+ */
+describe("the refusal keeps the flag's room", () => {
+  const room = () => stick().hasAttribute('data-flag-room');
+
+  it('with the flag, and without it on a word already suggested', async () => {
+    renderGame();
+    type('rand');
+    expect(flag()).not.toBeNull();
+    expect(room(), 'with the flag').toBe(true);
+    await suggest('rand');
+    await settle();
+    expect(stick()).toHaveTextContent('✓ Suggestion sent.');
+    expect(room(), 'on the suggested line').toBe(false);
+    type('rand');
+    expect(flag()).toBeNull();
+    expect(stick()).toHaveTextContent('rand: not in the word list.');
+    expect(room(), 'without the flag').toBe(true);
+  });
+
+  it('and while the waiting list is full', async () => {
+    makeDevice({ online: false });
+    for (let i = 0; i < MAX_WAITING; i++) {
+      await device.flag({
+        word: `zz${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`,
+        reason: 'definition',
+        board: { day: '2026-07-01' },
+      });
+    }
+    renderGame();
+    type('rand');
+    expect(flag()).toBeNull();
+    expect(room()).toBe(true);
+  });
+
+  it('but not for a letter, another line, or a find', () => {
+    renderGame();
+    type('rand');
+    fireEvent.keyDown(window, { key: 's' });
+    expect(room(), 'a letter').toBe(false);
+    fireEvent.keyDown(window, { key: 'Backspace' });
+    type('se');
+    expect(room(), 'Three letters or more.').toBe(false);
+    type('sea');
+    expect(room(), 'a find').toBe(false);
+  });
+
+  it('and not in a run, which has no flag', () => {
+    renderGame({ secondDay: true });
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Peach rush, 1 minute/ }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    type('rand');
+    const runStick = document.querySelector<HTMLElement>('.board--run .stick')!;
+    expect(runStick).toHaveTextContent('rand: not in the word list.');
+    expect(runStick.hasAttribute('data-flag-room')).toBe(false);
   });
 });

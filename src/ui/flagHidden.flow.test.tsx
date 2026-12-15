@@ -151,6 +151,10 @@ describe('the flag, hidden', () => {
       screen.queryByRole('button', { name: 'Suggest this word' }),
     ).toBeNull();
     expect(document.querySelector('.stick__flag')).toBeNull();
+    // Nor keeps room for one: the well is as it was.
+    expect(
+      document.querySelector('.stick')?.hasAttribute('data-flag-room'),
+    ).toBe(false);
   });
 
   it('shows no Your flags row in Settings, even with a flag saved', async () => {

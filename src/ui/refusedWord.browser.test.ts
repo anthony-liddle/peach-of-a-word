@@ -40,6 +40,8 @@ const MYTHIC = ['reseaus', 'res'];
 const REFUSED = 'user';
 /** The refusal, which names the word it refused. */
 const REFUSAL = `${REFUSED}: not in the word list.`;
+/** A refused word as long as a word gets: eight letters, the rack's all. */
+const LONGEST = 'ruseaser';
 
 function fakeData(): GameData {
   return {
@@ -203,12 +205,49 @@ describe('the refusal stays where it is, with the flag beside it', () => {
             withFlag.right,
           );
           expect(glyph.left).toBeGreaterThanOrEqual(withFlag.right);
+          // The flag's room, kept on the left too (Antoine, 14 December), so
+          // the words centre in the whole well with a gap before the flag.
+          expect(
+            withFlag.left - s.left,
+            'as much room on the left as the flag takes on the right',
+          ).toBeGreaterThanOrEqual(s.right - f.left - 0.5);
+          expect(f.left - withFlag.right, 'the gap').toBeGreaterThanOrEqual(
+            7.5,
+          );
           const hit = document.elementFromPoint(
             (f.left + f.right) / 2,
             (f.top + f.bottom) / 2,
           );
           expect(hit?.closest('.stick__flag'), 'a tap lands on it').toBe(flag);
           expect(s.height, "the well's height").toBe(empty.height);
+
+          // The longest word, eight letters, wraps rather than reach the
+          // flag, and is never cut short.
+          await userEvent.keyboard(`${LONGEST}{Enter}`);
+          await until(() =>
+            stick().textContent === `${LONGEST}: not in the word list.`
+              ? true
+              : null,
+          );
+          await settled();
+          const long = stick().querySelector<HTMLElement>('.message')!;
+          const longRange = document.createRange();
+          longRange.selectNodeContents(long);
+          const l = longRange.getBoundingClientRect();
+          const lf = (await until(flagButton)).getBoundingClientRect();
+          expect(
+            Math.abs((l.left + l.right) / 2 - (s.left + s.right) / 2),
+            'the longest word: centred in the well',
+          ).toBeLessThanOrEqual(0.5);
+          expect(
+            lf.left - l.right,
+            'the longest word: the gap',
+          ).toBeGreaterThanOrEqual(7.5);
+          expect(
+            long.scrollHeight,
+            'the longest word: whole, not cut short by the clamp',
+          ).toBeLessThanOrEqual(long.clientHeight + 0.5);
+          expect(stick().getBoundingClientRect().height).toBe(empty.height);
 
           // The same refusal with no flag: this device has suggested it.
           await deviceFlags().flag({
@@ -235,7 +274,7 @@ describe('the refusal stays where it is, with the flag beside it', () => {
           ).toBeLessThanOrEqual(document.documentElement.clientWidth);
 
           console.log(
-            `REFUSED ${width} ${theme} ${textSize} words=${withFlag.left.toFixed(1)}..${withFlag.right.toFixed(1)} flag=${f.left.toFixed(1)}..${f.right.toFixed(1)} gap=${(f.left - withFlag.right).toFixed(1)}`,
+            `REFUSED ${width} ${theme} ${textSize} words=${withFlag.left.toFixed(1)}..${withFlag.right.toFixed(1)} flag=${f.left.toFixed(1)}..${f.right.toFixed(1)} gap=${(f.left - withFlag.right).toFixed(1)} longest=${l.left.toFixed(1)}..${l.right.toFixed(1)} gap=${(lf.left - l.right).toFixed(1)}`,
           );
         });
       }
@@ -245,10 +284,10 @@ describe('the refusal stays where it is, with the flag beside it', () => {
 
 /**
  * The refusal names its word (Antoine, 14 December: "naming the word helps
- * without the flag"), so the line runs from 24 characters to 31 at the
- * longest word, eight letters. As the page ships, with no flag: the line is
- * whole, never cut short by the well's three-line clamp, centred, and inside
- * the well, with a 3-letter word and an 8-letter one.
+ * without the flag"), so the line grows from 21 characters to 26 with a
+ * 3-letter word and 31 with an 8-letter one, the longest. As the page ships,
+ * with no flag: the well keeps no room for one, and the line is whole, never
+ * cut short by the well's three-line clamp, centred, and inside the well.
  */
 describe('the refusal names its word, whole and centred, as the page ships', () => {
   for (const width of [320, 390]) {
@@ -258,11 +297,16 @@ describe('the refusal names its word, whole and centred, as the page ships', () 
           await page.viewport(width, 800);
           mountGame(theme, textSize, false);
           const empty = (await until(() => stick())).getBoundingClientRect();
-          for (const word of ['sur', 'ruseaser']) {
+          const padding = getComputedStyle(stick()).paddingInline;
+          for (const word of ['sur', LONGEST]) {
             await userEvent.keyboard(`${word}{Enter}`);
             await until(() => stick().querySelector('.message'));
             await settled();
             expect(flagButton(), 'no flag as the page ships').toBeNull();
+            expect(
+              getComputedStyle(stick()).paddingInline,
+              "no room kept for a flag: the empty well's padding",
+            ).toBe(padding);
             const message = stick().querySelector<HTMLElement>('.message')!;
             expect(message.textContent).toBe(`${word}: not in the word list.`);
             const range = document.createRange();
