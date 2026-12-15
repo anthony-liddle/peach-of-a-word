@@ -468,14 +468,14 @@ describe('the popup, by key and by pointer', () => {
     expect(requests).toEqual([]);
   });
 
-  test('Suggest sends it, once, and the line says so', async () => {
+  test('Suggest sends it, once, and the line names it, suggested', async () => {
     await open();
     const send = [...ask()!.querySelectorAll('button')].find(
       (b) => b.textContent === 'Suggest',
     )!;
     await userEvent.click(send);
     await until(() =>
-      stick().textContent === '✓ Suggestion sent.' ? true : null,
+      stick().textContent === `${REFUSED}: suggested.` ? true : null,
     );
     expect(requests).toEqual(['POST']);
     expect(flagButton()).toBeNull();
