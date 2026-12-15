@@ -2482,6 +2482,11 @@ footer.colophon a {
   letter-spacing: 0.02em;
   color: var(--ink-faint);
 }
+/* Your flags, under the reopened choices' Cancel, in the choices' size. */
+.flag__ask .flag__link {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
 .flag__link {
   align-self: center;
   display: inline-flex;
@@ -2631,15 +2636,31 @@ footer.colophon a {
   color: var(--ink);
   overflow-wrap: anywhere;
 }
+/* The reason, and on a waiting flag "Waiting to send" after a dot, or on a
+   line of its own without it where it doesn't fit, as the app's row. The dot
+   is drawn in the gap before the piece; at a line's start that's outside the
+   line, which clips it. */
 .flag__reason-line {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.1em;
+  overflow: hidden;
   font-size: 0.78rem;
   color: var(--ink-faint);
 }
-/* One piece, after the reason or on its own line, never broken inside. */
 .flag__waiting {
+  position: relative;
   white-space: nowrap;
   color: var(--accent-deep);
+}
+.flag__waiting::before {
+  content: '·';
+  content: '·' / '';
+  position: absolute;
+  right: 100%;
+  width: 1.1em;
+  text-align: center;
+  color: var(--ink-faint);
 }
 .flag__take-back {
   min-height: 2.75rem;

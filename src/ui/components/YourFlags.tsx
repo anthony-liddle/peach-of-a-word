@@ -94,13 +94,16 @@ export function YourFlags({
               <span className="flag__what">
                 <span className="flag__word">{f.word}</span>
                 <span className="flag__reason-line">
-                  {reasonLine(f.reason)}
+                  <span className="flag__reason-words">
+                    {reasonLine(f.reason)}
+                  </span>
                   {f.state === 'waiting' && (
                     <>
                       {' '}
-                      {/* One piece, so it never breaks inside: on the
-                          reason's line, or on its own where it doesn't fit. */}
-                      <span className="flag__waiting">{`·\u00a0${WAITING}`}</span>
+                      {/* Its own piece, never broken inside: after a dot on
+                          the reason's line, or on a line of its own without
+                          it, as the app's row. The dot is drawn. */}
+                      <span className="flag__waiting">{WAITING}</span>
                     </>
                   )}
                 </span>
