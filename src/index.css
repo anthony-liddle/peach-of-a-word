@@ -1175,6 +1175,14 @@ button {
    November). A 44px target, held at 44 so the largest text size has the room
    it needs at a 320px phone's width; the card flag's glyph, which grows with
    the text, in the refusal's own colour. */
+/* Its room, kept on both sides wherever it can show, flag or no flag
+   (Antoine, 14 December, as in the app's well): the flag's 44px and its
+   0.15rem from the edge, less the 0.4rem the message keeps of its own, so
+   the words centre in the whole well with 0.5rem before the flag, and a long
+   word wraps rather than reach it. */
+.stick[data-flag-room] {
+  padding-inline: calc(44px + 0.25rem);
+}
 .stick__flag {
   position: absolute;
   top: 50%;
