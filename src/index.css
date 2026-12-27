@@ -2889,6 +2889,10 @@ footer.colophon a {
   margin: 0 0 1.1rem;
   color: var(--ink-soft);
 }
+/* Play's question: its streak's count stays with its "-day". */
+.endask__days {
+  white-space: nowrap;
+}
 .endask__buttons {
   display: flex;
   flex-wrap: wrap;

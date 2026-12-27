@@ -546,6 +546,11 @@ export function SkipAsk({
 }) {
   const [theme] = useTheme();
   const t = copy(theme);
+  // The count and its "-day" are one piece that never wraps: at the largest
+  // text on a phone the line broke "2-" over "day" (27 December 2026).
+  const line = t.skipLine(streak);
+  const days = `${streak}-day`;
+  const at = line.indexOf(days);
   return (
     <RunQuestion
       heading={t.skipQuestion}
@@ -555,7 +560,15 @@ export function SkipAsk({
       onKeep={onRush}
       onEscape={onDismiss}
     >
-      {t.skipLine(streak)}
+      {at < 0 ? (
+        line
+      ) : (
+        <>
+          {line.slice(0, at)}
+          <span className="endask__days">{days}</span>
+          {line.slice(at + days.length)}
+        </>
+      )}
     </RunQuestion>
   );
 }
