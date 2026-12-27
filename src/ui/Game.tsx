@@ -53,7 +53,7 @@ import { FLAGGING_SHOWN } from '@/flags/shown.ts';
 import { SuggestAsk } from './components/SuggestAsk.tsx';
 import { rushByDefault } from '@/rush/shown.ts';
 import { useRush } from '@/rush/useRush.ts';
-import { rushStanding } from '@/rush/offer.ts';
+import { playAsksFirst, rushStanding } from '@/rush/offer.ts';
 import { useLettersShown } from '@/rush/useLettersShown.ts';
 import { runStreak } from '@/rush/runStreak.ts';
 import { owedOldPeach } from '@/rush/settle.ts';
@@ -64,6 +64,7 @@ import {
   RunChip,
   RunEndCard,
   RunView,
+  SkipAsk,
   StartChoice,
 } from './components/Rush.tsx';
 import { useRushOffer } from './useRushOffer.ts';
@@ -145,7 +146,8 @@ export function Game({
     return kind === 'end' || kind === 'end-nopeach';
   });
   // End's question: from End on the run, or from Play over a waiting run.
-  const [asking, setAsking] = useState<'run' | 'play' | null>(() =>
+  // Or Play's own, `skip`, from Play while a streak rides on today's run.
+  const [asking, setAsking] = useState<'run' | 'play' | 'skip' | null>(() =>
     rush && debugRunKind() === 'ask' ? 'run' : null,
   );
   // Play chosen on this page: the start steps aside. Over a run going in
@@ -573,6 +575,17 @@ export function Game({
     () => setTimeout(() => tilesRef.current?.focus({ preventScroll: true }), 0),
     [],
   );
+  // The letters, and the mark at the tap, so the toolbar never shows a run
+  // offered for the moment before it's saved.
+  const showLetters = useCallback(() => {
+    markLettersShown();
+    setChosen(true);
+    focusBoardTiles();
+  }, [focusBoardTiles, markLettersShown]);
+  // Play's question is asked while a streak rides on today's run offered,
+  // and goes if that stops holding, as when another tab's Play shows the
+  // letters or another tab starts the run.
+  const skipAsks = playAsksFirst(standing, rushStreak);
   const onPlay = useCallback(() => {
     // A run waiting here, or going in another tab: End's question first, so
     // Play never ends the day's one run unasked, and another tab's paused
@@ -581,12 +594,41 @@ export function Game({
       setAsking('play');
       return;
     }
-    // The letters, and the mark at the tap, so the toolbar never shows a
-    // run offered for the moment before it's saved.
-    markLettersShown();
-    setChosen(true);
-    focusBoardTiles();
-  }, [runPhase, focusBoardTiles, markLettersShown]);
+    // The run offered, with a streak riding on it: Play asks first, since
+    // the letters end the run (Antoine, 27 December 2026).
+    if (skipAsks) {
+      setAsking('skip');
+      return;
+    }
+    showLetters();
+  }, [runPhase, skipAsks, showLetters]);
+  // Play's question's answers. Peach rush opens the run, as the start's
+  // button does; Play shows the letters, as Play does. Escape changes
+  // nothing, and the focus goes back to the start's Play once the board
+  // behind it can take it again.
+  const skipBack = useRef(false);
+  const skipRush = useCallback(() => {
+    setAsking(null);
+    setView('run');
+  }, []);
+  const skipPlay = useCallback(() => {
+    setAsking(null);
+    showLetters();
+  }, [showLetters]);
+  const skipDismiss = useCallback(() => {
+    skipBack.current = true;
+    setAsking(null);
+  }, []);
+  useLayoutEffect(() => {
+    if (asking !== null || !skipBack.current) return;
+    skipBack.current = false;
+    document
+      .querySelector<HTMLElement>('.start__play')
+      ?.focus({ preventScroll: true });
+  }, [asking]);
+  useEffect(() => {
+    if (asking === 'skip' && !skipAsks) setAsking(null);
+  }, [asking, skipAsks]);
   const { cardShown: runCardShown } = run;
   const runFoundPeach = run.slice.found.includes(run.slice.puzzle.sourceWord);
   const endAsked = useCallback(() => {
@@ -793,7 +835,7 @@ export function Game({
             onAskEnd={askEnd}
           />
         ) : (
-          <div className="board" inert={endAsk !== null}>
+          <div className="board" inert={endAsk !== null || asking === 'skip'}>
             <div className="play">
               {/* Narrow widths only: the meter sits above the well, the way the app
               has it. At two-column widths it stays in the glossary in the right
@@ -898,7 +940,15 @@ export function Game({
           />
         )}
 
-        {asking && (
+        {asking === 'skip' && skipAsks && (
+          <SkipAsk
+            streak={rushStreak}
+            onRush={skipRush}
+            onPlay={skipPlay}
+            onDismiss={skipDismiss}
+          />
+        )}
+        {(asking === 'run' || asking === 'play') && (
           <EndAsk
             elsewhere={asking === 'play' && runPhase === 'elsewhere'}
             onEnd={endAsked}

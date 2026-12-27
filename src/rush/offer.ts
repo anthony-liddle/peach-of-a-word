@@ -42,3 +42,18 @@ export function rushStanding({
     return null;
   return 'offered';
 }
+
+/**
+ * Whether the start's Play asks first (Antoine, 27 December 2026): today's
+ * run is offered and Peach rush's streak, as the start's button shows it,
+ * rides on it. Play shows the letters, which ends the run, and the streak
+ * goes with it at midnight, so Play asks before it does. A run waiting asks
+ * End's question instead, as before. With a run played, no streak or no run
+ * offered, Play asks nothing.
+ */
+export function playAsksFirst(
+  standing: RushStanding | null,
+  streak: number,
+): boolean {
+  return standing === 'offered' && streak > 0;
+}

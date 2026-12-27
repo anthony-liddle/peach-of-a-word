@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { classifyWord, findScore } from '@/engine/index.ts';
 import { APP_DISPLAY_NAME } from '@/displayName.ts';
 import type { RunRecord } from '@/persistence/storage.ts';
@@ -422,6 +422,76 @@ export function RunEndCard({
 }
 
 /**
+ * The card End's question and Play's question share: a heading, a line, and
+ * two answers. The second keeps the run, so it has the focus, and a stray key
+ * never gives the run up. Escape is `onEscape`.
+ */
+function RunQuestion({
+  heading,
+  children,
+  give,
+  keep,
+  onGive,
+  onKeep,
+  onEscape,
+}: {
+  heading: string;
+  children: ReactNode;
+  /** The answer that gives the run up: End, or Play. */
+  give: string;
+  /** The answer that keeps it: Keep playing, or Peach rush. */
+  keep: string;
+  onGive: () => void;
+  onKeep: () => void;
+  onEscape: () => void;
+}) {
+  const headingId = useId();
+  const msgId = useId();
+  const keepRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    keepRef.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      onEscape();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onEscape]);
+  return (
+    <div className="reveal-backdrop endask-backdrop">
+      <div
+        className="endask"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={headingId}
+        aria-describedby={msgId}
+      >
+        <h2 className="endask__title" id={headingId}>
+          {heading}
+        </h2>
+        <p className="endask__msg" id={msgId}>
+          {children}
+        </p>
+        <div className="endask__buttons">
+          <button type="button" className="btn btn--utility" onClick={onGive}>
+            {give}
+          </button>
+          <button
+            ref={keepRef}
+            type="button"
+            className="btn btn--primary"
+            onClick={onKeep}
+          >
+            {keep}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
  * End's question. From the run it pauses the run while it asks, as in the
  * app, and Keep playing goes on with it (see `Game`). Keep playing has the
  * focus and Escape is Keep playing, so a stray key never ends the day's one
@@ -440,50 +510,53 @@ export function EndAsk({
   onEnd: () => void;
   onKeep: () => void;
 }) {
-  const headingId = useId();
-  const msgId = useId();
-  const keepRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    keepRef.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.stopPropagation();
-      onKeep();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onKeep]);
   return (
-    <div className="reveal-backdrop endask-backdrop">
-      <div
-        className="endask"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby={headingId}
-        aria-describedby={msgId}
-      >
-        <h2 className="endask__title" id={headingId}>
-          End the run?
-        </h2>
-        <p className="endask__msg" id={msgId}>
-          {elsewhere && <>It&rsquo;s going in another tab. </>}
-          It&rsquo;s your one today.
-        </p>
-        <div className="endask__buttons">
-          <button type="button" className="btn btn--utility" onClick={onEnd}>
-            End
-          </button>
-          <button
-            ref={keepRef}
-            type="button"
-            className="btn btn--primary"
-            onClick={onKeep}
-          >
-            Keep playing
-          </button>
-        </div>
-      </div>
-    </div>
+    <RunQuestion
+      heading="End the run?"
+      give="End"
+      keep="Keep playing"
+      onGive={onEnd}
+      onKeep={onKeep}
+      onEscape={onKeep}
+    >
+      {elsewhere && <>It&rsquo;s going in another tab. </>}
+      It&rsquo;s your one today.
+    </RunQuestion>
+  );
+}
+
+/**
+ * Play's question (Antoine, 27 December 2026): asked by the start's Play while
+ * today's run is offered and a Peach rush streak rides on it, since the
+ * letters end the run. Peach rush opens the run, as the start's button does,
+ * and has the focus; Play shows the letters, as Play does. Escape closes it
+ * with nothing changed.
+ */
+export function SkipAsk({
+  streak,
+  onRush,
+  onPlay,
+  onDismiss,
+}: {
+  /** Peach rush's streak, as the start's button shows it. */
+  streak: number;
+  onRush: () => void;
+  onPlay: () => void;
+  onDismiss: () => void;
+}) {
+  const [theme] = useTheme();
+  const t = copy(theme);
+  return (
+    <RunQuestion
+      heading={t.skipQuestion}
+      give="Play"
+      keep={t.rushName}
+      onGive={onPlay}
+      onKeep={onRush}
+      onEscape={onDismiss}
+    >
+      {t.skipLine(streak)}
+    </RunQuestion>
   );
 }
 
