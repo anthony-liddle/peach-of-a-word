@@ -164,9 +164,11 @@ describe('with a streak and the run offered, Play asks first', () => {
   });
 
   // At the largest text on a phone the line broke "2-" over "day" (27
-  // December 2026), so the count and its "-day" are one unbreakable piece,
-  // in both themes. `.endask__days` doesn't wrap: see indexCss.test.ts.
-  it('keeps the count with its "-day", so they never break apart', () => {
+  // December 2026). Then, in Firefox, which has no text-wrap: pretty,
+  // "streak." sat alone on the last line at both phone widths. So the count,
+  // its "-day" and "streak" are one unbreakable piece, in both themes.
+  // `.endask__days` doesn't wrap: see indexCss.test.ts.
+  it('keeps the count, its "-day" and "streak" together, so no word sits alone', () => {
     for (const theme of ['cute', 'letterpress']) {
       document.documentElement.dataset.theme = theme;
       const view = renderGame(withRuns(1, 2));
@@ -174,7 +176,7 @@ describe('with a streak and the run offered, Play asks first', () => {
       const days = screen
         .getByRole('alertdialog')
         .querySelectorAll('.endask__days');
-      expect([...days].map((d) => d.textContent)).toEqual(['2-day']);
+      expect([...days].map((d) => d.textContent)).toEqual(['2-day streak']);
       view.unmount();
     }
   });
