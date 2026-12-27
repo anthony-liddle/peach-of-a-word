@@ -2891,7 +2891,8 @@ footer.colophon a {
   /* No word alone on its last line (Antoine, 27 December 2026). */
   text-wrap: pretty;
 }
-/* Play's question: its streak's count stays with its "-day". */
+/* Play's question: "2-day streak" stays whole, so no word sits alone where
+   text-wrap: pretty isn't supported (Firefox). */
 .endask__days {
   white-space: nowrap;
 }

@@ -546,10 +546,12 @@ export function SkipAsk({
 }) {
   const [theme] = useTheme();
   const t = copy(theme);
-  // The count and its "-day" are one piece that never wraps: at the largest
-  // text on a phone the line broke "2-" over "day" (27 December 2026).
+  // "2-day streak" is one piece that never wraps: at the largest text on a
+  // phone the line broke "2-" over "day", and in Firefox, which has no
+  // text-wrap: pretty, "streak." sat alone on the last line (27 December
+  // 2026).
   const line = t.skipLine(streak);
-  const days = `${streak}-day`;
+  const days = `${streak}-day streak`;
   const at = line.indexOf(days);
   return (
     <RunQuestion
