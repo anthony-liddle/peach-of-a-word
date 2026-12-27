@@ -575,4 +575,10 @@ describe("index.css: Play's question keeps its count whole", () => {
   test('the line wraps for no word alone on its last line', () => {
     expect(block('.endask__msg')).toMatch(/text-wrap:\s*pretty/);
   });
+
+  // At the largest text on a phone the heading broke "Skip today's Peach"
+  // over "rush?" (27 December 2026): a word alone, and Peach rush split.
+  test('the heading balances its lines', () => {
+    expect(block('.endask__title')).toMatch(/text-wrap:\s*balance/);
+  });
 });
