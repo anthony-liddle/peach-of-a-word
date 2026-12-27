@@ -562,3 +562,12 @@ describe('index.css two-column breakpoint: the stylesheet and the meter agree', 
     expect(queries).toEqual([TWO_COLUMN_QUERY]);
   });
 });
+
+describe("index.css: Play's question keeps its count whole", () => {
+  // "your 2-day streak" broke "2-" over "day" at the largest text on a phone
+  // (27 December 2026). The flow test puts the count and its "-day" in
+  // `.endask__days`; this holds that it doesn't wrap.
+  test('the count and its day never wrap', () => {
+    expect(block('.endask__days')).toMatch(/white-space:\s*nowrap/);
+  });
+});

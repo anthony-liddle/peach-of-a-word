@@ -162,6 +162,22 @@ describe('with a streak and the run offered, Play asks first', () => {
       view.unmount();
     }
   });
+
+  // At the largest text on a phone the line broke "2-" over "day" (27
+  // December 2026), so the count and its "-day" are one unbreakable piece,
+  // in both themes. `.endask__days` doesn't wrap: see indexCss.test.ts.
+  it('keeps the count with its "-day", so they never break apart', () => {
+    for (const theme of ['cute', 'letterpress']) {
+      document.documentElement.dataset.theme = theme;
+      const view = renderGame(withRuns(1, 2));
+      fireEvent.click(play());
+      const days = screen
+        .getByRole('alertdialog')
+        .querySelectorAll('.endask__days');
+      expect([...days].map((d) => d.textContent)).toEqual(['2-day']);
+      view.unmount();
+    }
+  });
 });
 
 describe('the answers', () => {
