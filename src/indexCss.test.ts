@@ -570,4 +570,9 @@ describe("index.css: Play's question keeps its count whole", () => {
   test('the count and its day never wrap', () => {
     expect(block('.endask__days')).toMatch(/white-space:\s*nowrap/);
   });
+
+  // Antoine, 27 December 2026: no word alone on the line's last line.
+  test('the line wraps for no word alone on its last line', () => {
+    expect(block('.endask__msg')).toMatch(/text-wrap:\s*pretty/);
+  });
 });

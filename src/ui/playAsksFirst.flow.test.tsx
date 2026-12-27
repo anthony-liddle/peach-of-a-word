@@ -94,8 +94,8 @@ const question = () =>
   screen.queryByRole('alertdialog', { name: "Skip today's Peach rush?" });
 const marked = (save: KeyValueStore) =>
   new GameStorage(save).lettersShown(today());
-const line = (n: number) =>
-  `Play shows today's letters, so today's run goes, and your ${n}-day streak with it.`;
+// Antoine's, 27 December 2026: shorter than the first proposal.
+const line = (n: number) => `Play ends today's run and your ${n}-day streak.`;
 
 beforeEach(() => {
   const held = new Map<string, string>();
@@ -237,8 +237,10 @@ describe('in letterpress', () => {
     const ask = screen.getByRole('alertdialog', {
       name: "Miss today's Deadline?",
     });
+    // The run is a run in letterpress too ("One run a day against the
+    // clock"), so its line is cute's; the heading names the Deadline.
     expect(ask).toHaveAccessibleDescription(
-      "Play shows today's letters, so today's Deadline passes, and your 2-day streak with it.",
+      "Play ends today's run and your 2-day streak.",
     );
     expect(within(ask).getByRole('button', { name: 'Deadline' })).toHaveFocus();
     expect(
