@@ -159,4 +159,22 @@ describe('the questions keep the keyboard', () => {
       'End',
     ]);
   });
+
+  // The board is inert while End's question asks from Play, and an inert
+  // element takes no focus, silently: End's answer has to reach the letters
+  // once the question has gone.
+  test("End's question from Play: End puts the focus on the letters", async () => {
+    const dialog = await ask(true);
+    const end = [...dialog.querySelectorAll('button')].find(
+      (b) => b.textContent === 'End',
+    )!;
+    await userEvent.click(end);
+    for (let i = 0; i < 100; i++) {
+      if (document.activeElement?.closest('.case')) break;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    expect(document.querySelector('[role=alertdialog]')).toBeNull();
+    expect(document.activeElement?.closest('.case')).not.toBeNull();
+    expect(document.activeElement?.closest('[inert]')).toBeNull();
+  });
 });

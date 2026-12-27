@@ -424,7 +424,9 @@ export function RunEndCard({
 /**
  * The card End's question and Play's question share: a heading, a line, and
  * two answers. The second keeps the run, so it has the focus, and a stray key
- * never gives the run up. Escape is `onEscape`.
+ * never gives the run up. Escape is `onEscape`. Tab and Shift+Tab go between
+ * the answers and never leave the card (Antoine, 27 December 2026): before,
+ * Tab went on past it to the toolbar and the footer.
  */
 function RunQuestion({
   heading,
@@ -448,12 +450,31 @@ function RunQuestion({
   const headingId = useId();
   const msgId = useId();
   const keepRef = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     keepRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.stopPropagation();
-      onEscape();
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onEscape();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      // The browser's own Tab would leave the card, and in WebKit it passes
+      // buttons by without Option, so the card moves the focus itself: to the
+      // other answer, or to the first if the focus has left the card.
+      const answers = [
+        ...(cardRef.current?.querySelectorAll<HTMLButtonElement>('button') ??
+          []),
+      ];
+      if (answers.length === 0) return;
+      e.preventDefault();
+      const at = answers.indexOf(document.activeElement as HTMLButtonElement);
+      const next =
+        at < 0
+          ? 0
+          : (at + (e.shiftKey ? answers.length - 1 : 1)) % answers.length;
+      answers[next]!.focus({ preventScroll: true });
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -461,6 +482,7 @@ function RunQuestion({
   return (
     <div className="reveal-backdrop endask-backdrop">
       <div
+        ref={cardRef}
         className="endask"
         role="alertdialog"
         aria-modal="true"
