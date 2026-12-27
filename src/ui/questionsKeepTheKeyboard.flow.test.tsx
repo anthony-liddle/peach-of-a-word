@@ -19,7 +19,8 @@ import { RUSH_OFFER_KEY } from './useRushOffer.ts';
  * never past them, in Play's question and in End's, and the board behind End's
  * question from Play is out of reach, as it is behind Play's. jsdom moves no
  * focus on a key, so this holds the question's own handling: the answer Tab
- * goes to, and that the browser's own Tab is prevented. The browsers' Tab is
+ * goes to, that the browser's own Tab is prevented, and that a Tab outside
+ * the question is left alone. The browsers' Tab is
  * in questionsKeepTheKeyboard.browser.test.ts. A made-up board, SERENADE.
  */
 
@@ -145,15 +146,21 @@ describe("Tab stays inside Play's question", () => {
     expect(rush).toHaveFocus();
   });
 
-  it('brings a focus that left the question back to its first answer', () => {
+  // The toolbar stays live behind the question, so its Settings opens over
+  // it; Tab in that panel is the panel's, as with every other question here.
+  it('leaves Tab alone in Settings, opened from the toolbar behind it', () => {
     renderGame(withRuns(1));
     fireEvent.click(play());
     const ask = screen.getByRole('alertdialog', {
       name: "Skip today's Peach rush?",
     });
-    (document.activeElement as HTMLElement).blur();
-    expect(tab()).toBe(false);
-    expect(within(ask).getAllByRole('button')[0]).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    const panel = screen.getByRole('dialog', { name: 'Settings' });
+    expect(ask).toBeInTheDocument();
+    const first = panel.querySelector<HTMLElement>('input, button')!;
+    first.focus();
+    expect(tab()).toBe(true);
+    expect(first).toHaveFocus();
   });
 });
 
