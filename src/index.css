@@ -2888,6 +2888,8 @@ footer.colophon a {
 .endask__msg {
   margin: 0 0 1.1rem;
   color: var(--ink-soft);
+  /* No word alone on its last line (Antoine, 27 December 2026). */
+  text-wrap: pretty;
 }
 /* Play's question: its streak's count stays with its "-day". */
 .endask__days {
