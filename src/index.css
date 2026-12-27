@@ -2884,6 +2884,9 @@ footer.colophon a {
   font-weight: 600;
   font-size: 1.35rem;
   margin: 0 0 0.35rem;
+  /* Lines of even length, so no word sits alone: at the largest text on a
+     phone, Play's question broke "Skip today's Peach" over "rush?". */
+  text-wrap: balance;
 }
 .endask__msg {
   margin: 0 0 1.1rem;
