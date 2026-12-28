@@ -162,6 +162,13 @@ export interface ThemeCopy {
   readonly runToBasket: string;
   /** The start's line, under Play and Peach rush. */
   readonly startLine: string;
+  /**
+   * Play's question, asked first while a Peach rush streak rides on today's
+   * run (Antoine, 27 December 2026). Its buttons are `rushName` and Play.
+   */
+  readonly skipQuestion: string;
+  /** Its line, with the streak the start's Peach rush shows. */
+  readonly skipLine: (days: number) => string;
 }
 
 export const THEME_COPY: Record<Theme, ThemeCopy> = {
@@ -186,6 +193,10 @@ export const THEME_COPY: Record<Theme, ThemeCopy> = {
     runToBasket: 'On to the case',
     startLine:
       'One run a day against the clock, before you see the letters. Every word you find goes into the case.',
+    // A press misses a deadline rather than skipping one. The line is
+    // cute's: the run is a run here too, as `startLine` says.
+    skipQuestion: "Miss today's Deadline?",
+    skipLine: (days) => `Play ends today's run and your ${days}-day streak.`,
   },
   cute: {
     mastheadSubline: 'Pick the peaches',
@@ -210,6 +221,9 @@ export const THEME_COPY: Record<Theme, ThemeCopy> = {
     runToBasket: `On to the ${BASKET}`,
     // Antoine's own, 25 November.
     startLine: `One run a day against the clock, before you see the letters. Every word you find goes into your ${BASKET}.`,
+    // Antoine's, 27 December 2026, as the app has them.
+    skipQuestion: "Skip today's Peach rush?",
+    skipLine: (days) => `Play ends today's run and your ${days}-day streak.`,
   },
 };
 

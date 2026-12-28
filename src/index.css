@@ -2884,10 +2884,20 @@ footer.colophon a {
   font-weight: 600;
   font-size: 1.35rem;
   margin: 0 0 0.35rem;
+  /* Lines of even length, so no word sits alone: at the largest text on a
+     phone, Play's question broke "Skip today's Peach" over "rush?". */
+  text-wrap: balance;
 }
 .endask__msg {
   margin: 0 0 1.1rem;
   color: var(--ink-soft);
+  /* No word alone on its last line (Antoine, 27 December 2026). */
+  text-wrap: pretty;
+}
+/* Play's question: "2-day streak" stays whole, so no word sits alone where
+   text-wrap: pretty isn't supported (Firefox). */
+.endask__days {
+  white-space: nowrap;
 }
 .endask__buttons {
   display: flex;

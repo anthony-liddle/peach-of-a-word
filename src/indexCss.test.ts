@@ -562,3 +562,23 @@ describe('index.css two-column breakpoint: the stylesheet and the meter agree', 
     expect(queries).toEqual([TWO_COLUMN_QUERY]);
   });
 });
+
+describe("index.css: Play's question keeps its count whole", () => {
+  // "your 2-day streak" broke "2-" over "day" at the largest text on a phone
+  // (27 December 2026). The flow test puts the count and its "-day" in
+  // `.endask__days`; this holds that it doesn't wrap.
+  test('the count and its day never wrap', () => {
+    expect(block('.endask__days')).toMatch(/white-space:\s*nowrap/);
+  });
+
+  // Antoine, 27 December 2026: no word alone on the line's last line.
+  test('the line wraps for no word alone on its last line', () => {
+    expect(block('.endask__msg')).toMatch(/text-wrap:\s*pretty/);
+  });
+
+  // At the largest text on a phone the heading broke "Skip today's Peach"
+  // over "rush?" (27 December 2026): a word alone, and Peach rush split.
+  test('the heading balances its lines', () => {
+    expect(block('.endask__title')).toMatch(/text-wrap:\s*balance/);
+  });
+});
