@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { classifyWord, findScore } from '@/engine/index.ts';
 import { APP_DISPLAY_NAME } from '@/displayName.ts';
 import type { RunRecord } from '@/persistence/storage.ts';
@@ -424,7 +431,11 @@ export function RunEndCard({
 /**
  * The card End's question and Play's question share: a heading, a line, and
  * two answers. The second keeps the run, so it has the focus, and a stray key
- * never gives the run up. Escape is `onEscape`.
+ * never gives the run up. Escape is `onEscape`. Tab and Shift+Tab go between
+ * the answers and never leave the card (Antoine, 27 December 2026): before,
+ * Tab went on past it to the toolbar and the footer. As in `MissedAsk`, only
+ * a Tab in the card is the card's: the toolbar stays live behind it, and Tab
+ * in its Settings is Settings'.
  */
 function RunQuestion({
   heading,
@@ -448,6 +459,22 @@ function RunQuestion({
   const headingId = useId();
   const msgId = useId();
   const keepRef = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  // The browser's own Tab would leave the card, and WebKit's passes buttons
+  // by without Option, so the card moves the focus itself, every press.
+  const onTab = (e: ReactKeyboardEvent) => {
+    if (e.key !== 'Tab') return;
+    const answers = [
+      ...(cardRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? []),
+    ];
+    if (answers.length === 0) return;
+    e.preventDefault();
+    const at = answers.indexOf(document.activeElement as HTMLButtonElement);
+    const step = e.shiftKey ? -1 : 1;
+    answers[(at + step + answers.length) % answers.length]?.focus({
+      preventScroll: true,
+    });
+  };
   useEffect(() => {
     keepRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
@@ -461,11 +488,13 @@ function RunQuestion({
   return (
     <div className="reveal-backdrop endask-backdrop">
       <div
+        ref={cardRef}
         className="endask"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={headingId}
         aria-describedby={msgId}
+        onKeyDown={onTab}
       >
         <h2 className="endask__title" id={headingId}>
           {heading}

@@ -835,7 +835,10 @@ export function Game({
             onAskEnd={askEnd}
           />
         ) : (
-          <div className="board" inert={endAsk !== null || asking === 'skip'}>
+          <div
+            className="board"
+            inert={endAsk !== null || asking === 'skip' || asking === 'play'}
+          >
             <div className="play">
               {/* Narrow widths only: the meter sits above the well, the way the app
               has it. At two-column widths it stays in the glossary in the right
